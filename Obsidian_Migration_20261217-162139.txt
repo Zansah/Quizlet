@@ -1,0 +1,92 @@
+OBSIDIAN MIGRATION REPORT
+
+Vault: /Users/znansah/Dev/Repos/Obsidian
+Backup: /Users/znansah/Dev/Repos/Obsidian_Backup_20261217-162139
+Original content files verified: 385
+
+COMPLETED MOVES
+Academics/Buisness/Zephaniah_Ansah_CV-2.pdf -> 06 Career/CV and Resume/Zephaniah_Ansah_CV-2.pdf
+Academics/Buisness/Completed.md -> 01 Academics/Business/Completed.md
+Academics/Buisness/Business Statistics -> 01 Academics/Business/Business Statistics
+Academics/Computer Science/Classes/Algorithms -> 01 Academics/Computer Science/Algorithms
+Academics/Computer Science/Classes/Automata -> 01 Academics/Computer Science/Automata
+Academics/Computer Science/Classes/Data 101 -> 01 Academics/Computer Science/Data 101
+Academics/Computer Science/Classes/Data Structures -> 01 Academics/Computer Science/Data Structures
+Academics/Computer Science/Classes/Chapter 1 Foundations.md -> 01 Academics/Computer Science/Algorithms/Chapter 1 Foundations.md
+Academics/Computer Science/Classes/Cybersecurity/Certifcates/Coursera HMR1R10NRB07.pdf -> 02 Professional Development/Certificates/Coursera HMR1R10NRB07.pdf
+Academics/Computer Science/Classes/Cybersecurity/Course Work/Google Cyber -> 02 Professional Development/Cybersecurity/Google Cybersecurity
+Academics/Computer Science/Classes/Cybersecurity/Course Work/PenTest+ -> 02 Professional Development/Cybersecurity/CompTIA PenTest+
+Academics/Computer Science/Classes/Cybersecurity/Course Work/Cloud Digital Leader -> 02 Professional Development/Cloud Computing/Google Cloud Digital Leader
+Academics/Computer Science/Classes/Cybersecurity/Course Work/Google IT Support -> 02 Professional Development/IT Support/Google IT Support
+Academics/Computer Science/Classes/Languages/Python -> 02 Professional Development/Programming/Python
+Academics/Computer Science/Classes/Languages/Command Key Shortcuts.md -> 02 Professional Development/Developer Tools/Keyboard Shortcuts/Command Key Shortcuts.md
+Academics/Computer Science/Classes/Professional GIt & Git Practices.md -> 02 Professional Development/Developer Tools/Git and GitHub/Professional GIt & Git Practices.md
+Academics/Computer Science/AI Development/Github Projects/AI Systems/Project April.md -> 04 Projects/AI Development/Project April/Project April.md
+Academics/Computer Science/AI Development/Github Projects/Github Projects.md -> 04 Projects/GitHub Projects/Github Projects.md
+Academics/Humanities/Language/Language Studies/French/01_Beginner -> 03 Languages/French/01_Beginner
+Academics/Humanities/Language/Language Studies/Twi/Twi_Dictionary_with_Pronunciation.tex -> 03 Languages/Twi/Twi_Dictionary_with_Pronunciation.tex
+Academics/Humanities/Language/Language Studies/Twi/Twi_Dictionary_with_Pronunciation.pdf -> 03 Languages/Twi/Twi_Dictionary_with_Pronunciation.pdf
+Academics/Humanities/Language/Language Studies/Twi/LearnAkan_Dictionary_Categorized.xlsx -> 03 Languages/Twi/LearnAkan_Dictionary_Categorized.xlsx
+Academics/Humanities/Language/Language Studies/Twi/Quizlet_by_category.zip -> 03 Languages/Twi/Quizlet_by_category.zip
+Academics/Humanities/Language/Language Studies/Twi/Twi_Beginner_Textbook.pdf -> 03 Languages/Twi/Twi_Beginner_Textbook.pdf
+Academics/Humanities/Language/Accents/french-accent-in-english-notes.pdf -> 03 Languages/Accent Training/french-accent-in-english-notes.pdf
+Learn Accent.md -> 03 Languages/Accent Training/Learn Accent.md
+Academics/Humanities/Writings/101 Writing/The Foundations.md -> 05 Creative Writing/Writing Fundamentals/The Foundations.md
+Academics/Humanities/Writings/101 Writing/Superpower Ideas.md -> 05 Creative Writing/Writing Fundamentals/Superpower Ideas.md
+Academics/Humanities/Writings/101 Writing/istharweapon.jpg -> 05 Creative Writing/Writing Fundamentals/istharweapon.jpg
+Academics/Humanities/Writings/101 Writing/Deepseek prompt.md -> 05 Creative Writing/Writing Fundamentals/Deepseek prompt.md
+Academics/Humanities/Writings/Grumpy Old Cat (Youtube) -> 05 Creative Writing/Content Creation/Grumpy Old Cat
+Academics/Humanities/Writings/Novels/Shadow Slave -> 05 Creative Writing/Novels/Fanfiction/Shadow Slave
+Academics/Humanities/Writings/Novels/Versatile Mage/Original Novels/Dragon City -> 05 Creative Writing/Novels/Original Novels/Dragon City
+Academics/Humanities/Writings/Novels/Versatile Mage/Original Novels/I Make Magic Equipment -> 05 Creative Writing/Novels/Original Novels/I Make Magic Equipment
+Academics/Humanities/Writings/Novels/Versatile Mage/Original Novels/Monsters -> 05 Creative Writing/Novels/Original Novels/Monsters
+Academics/Humanities/Writings/Novels/Versatile Mage/Universe -> 05 Creative Writing/Worldbuilding/Versatile Mage Universe
+Academics/Humanities/Writings/Novels/Fang Yuan in Versatile Mage.md -> 05 Creative Writing/Novels/Fanfiction/Versatile Mage/Fang Yuan in Versatile Mage.md
+Academics/Mathematics/Linear Algebra -> 01 Academics/Mathematics/Linear Algebra
+Academics/Mathematics/Discrete Math -> 01 Academics/Mathematics/Discrete Math
+Academics/Mathematics/Calculus -> 01 Academics/Mathematics/Calculus
+Academics/Mathematics/Algebra -> 01 Academics/Mathematics/Algebra
+Academics/Psychology/Exam 2 -> 01 Academics/Psychology/Exam 2
+Academics/Psychology/Exam 3 -> 01 Academics/Psychology/Exam 3
+Academics/Psychology/Exam 1 -> 01 Academics/Psychology/Exam 1
+Academics/Humanities/Writings -> 01 Academics/Humanities/Writings
+Academics/Humanities/ch1_notes.pdf -> 01 Academics/Humanities/ch1_notes.pdf
+Academics/Humanities/Chapter2_StudyNotes_ResearchEnterprise.pdf -> 01 Academics/Humanities/Chapter2_StudyNotes_ResearchEnterprise.pdf
+Academics/Humanities/Language -> 01 Academics/Humanities/Language
+Academics/Humanities/Chapter1 Themes and Variations.pdf -> 01 Academics/Humanities/Chapter1 Themes and Variations.pdf
+Academics/Computer Science/Classes -> 01 Academics/Computer Science/Classes
+Academics/Computer Science/AI Development -> 01 Academics/Computer Science/AI Development
+Physical/Patellar_Tendinitis_HEP_(Lvl 2).pdf -> 07 Personal/Physical Therapy/Patellar_Tendinitis_HEP_(Lvl 2).pdf
+Physical/Patellar_Tendinitis_HEP_Level3.1.pdf -> 07 Personal/Physical Therapy/Patellar_Tendinitis_HEP_Level3.1.pdf
+Physical/Hip (and LE) Mobility Home Exercise Program.pdf -> 07 Personal/Physical Therapy/Hip (and LE) Mobility Home Exercise Program.pdf
+Physical/Patellar Tendinitis HEP (Lvl 1).pdf -> 07 Personal/Physical Therapy/Patellar Tendinitis HEP (Lvl 1).pdf
+Physical/Patellar_Tendinitis_HEP_(Lvl 1.1).pdf -> 07 Personal/Physical Therapy/Patellar_Tendinitis_HEP_(Lvl 1.1).pdf
+Physical/Patellar_Tendinitis_HEP_Level2.pdf -> 07 Personal/Physical Therapy/Patellar_Tendinitis_HEP_Level2.pdf
+Daily Notes/Shopping.md -> 07 Personal/Shopping/Shopping.md
+Daily Notes/Weekly Notes 2026-06-07-23.md -> 08 Journal/Weekly Notes/Weekly Notes 2026-06-07-23.md
+Daily Notes/Weekly Notes 2026-05-31-05.md -> 08 Journal/Weekly Notes/Weekly Notes 2026-05-31-05.md
+Daily Notes/Weekly Notes 260614_20.md -> 08 Journal/Weekly Notes/Weekly Notes 260614_20.md
+Daily Notes/Weekly Notes 260621-27.md -> 08 Journal/Weekly Notes/Weekly Notes 260621-27.md
+Zephaniah_Ansah_CV-2.pdf.zip -> 06 Career/CV and Resume/Zephaniah_Ansah_CV-2.pdf.zip
+1Intro.pptx -> 00 Inbox/Unclassified Files/1Intro.pptx
+Untitled.md -> 00 Inbox/Untitled.md
+Untitled.base -> 00 Inbox/Untitled.base
+01 Academics/Mathematics/Calculus/Calc 1 -> 01 Academics/Mathematics/Calculus/Calculus I
+01 Academics/Mathematics/Calculus/Calc 2 -> 01 Academics/Mathematics/Calculus/Calculus II
+01 Academics/Mathematics/Calculus/Calc 3 -> 01 Academics/Mathematics/Calculus/Calculus III
+01 Academics/Mathematics/Discrete Math -> 01 Academics/Mathematics/Discrete Mathematics
+01 Academics/Business/Business Statistics/Homework (Completed) -> 01 Academics/Business/Business Statistics/03 Assignments
+01 Academics/Business/Business Statistics/Powerpoint files -> 01 Academics/Business/Business Statistics/02 Lecture Materials
+01 Academics/Computer Science/Automata/Notes/Latex -> 01 Academics/Computer Science/Automata/06 Source Files/LaTeX
+01 Academics/Computer Science/Automata/Notes -> 01 Academics/Computer Science/Automata/01 Notes
+01 Academics/Computer Science/Automata/Prof-Notes -> 01 Academics/Computer Science/Automata/02 Lecture Materials
+01 Academics/Computer Science/Algorithms/Notes -> 01 Academics/Computer Science/Algorithms/01 Notes
+01 Academics/Computer Science/Algorithms/Assignments -> 01 Academics/Computer Science/Algorithms/03 Assignments
+01 Academics/Mathematics/Discrete Mathematics/Notes -> 01 Academics/Mathematics/Discrete Mathematics/01 Notes
+01 Academics/Mathematics/Discrete Mathematics/Powerpoint -> 01 Academics/Mathematics/Discrete Mathematics/02 Lecture Materials
+01 Academics/Mathematics/Discrete Mathematics/Assignments -> 01 Academics/Mathematics/Discrete Mathematics/03 Assignments
+01 Academics/Mathematics/Linear Algebra/Notes -> 01 Academics/Mathematics/Linear Algebra/01 Notes
+01 Academics/Mathematics/Linear Algebra/Assignments -> 01 Academics/Mathematics/Linear Algebra/03 Assignments
+01 Academics/Mathematics/Linear Algebra/Assignment Solutions -> 01 Academics/Mathematics/Linear Algebra/04 Solutions
+
+SKIPPED OR MISSING SOURCES

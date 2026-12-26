@@ -265,6 +265,7 @@ const App = {
     if (navEl) navEl.classList.add('active');
 
     this.currentPage = page;
+    document.getElementById('main').scrollTop = 0;
 
     // Init page
     switch (page) {
@@ -656,141 +657,252 @@ const FlashcardPage = {
    LEARN PAGE
    ============================================ */
 
+/* Learn: fixed rounds, two-step recall, and resumable per-set sessions. */
 const LearnPage = {
-  _queue:    [],
-  _index:    0,
-  _correct:  0,
-  _wrong:    0,
-  _answered: false,
-  _setId:    null,
-  _startMs:  0,
-  _allCards: [],
-
+  _setId: null, _allCards: [], state: null,
+  defaults: {direction:'term', mode:'mixed', scope:'all', forgiving:false},
+  el(id) { return document.getElementById(id); },
+  key(value) { return String(value ?? '').normalize('NFC').trim().toLowerCase().replace(/\s+/gu,' '); },
+  // Code, math, and commands are case / punctuation sensitive.
+  strict(value) { return /[=<>*\/\\|;{}()[\]`$#]|^\s*(sudo|chmod|grep|ls|cd|rm|cp|mv|git|apt|python)\s/i.test(value); },
+  answerKey(value, strict=false) { return strict ? String(value).normalize('NFC').trim() : this.key(value); },
+  get card() { return this.cardsById.get(this.state.queue[this.state.index]); },
+  storageKey() { return 'quizly_learn_session_' + this._setId; },
+  fingerprint(set) {
+    // A content fingerprint also detects edits made within the same timestamp.
+    const text=JSON.stringify([set.title,set.subject,set.description,set.cards.map(c=>[c.id,c.term,c.definition])]);
+    let hash=2166136261;
+    for(let i=0;i<text.length;i++) hash=Math.imul(hash^text.charCodeAt(i),16777619);
+    return set.updatedAt+':'+text.length+':'+(hash>>>0).toString(16);
+  },
+  read() {
+    try {
+      const s = JSON.parse(localStorage.getItem(this.storageKey()) || 'null');
+      if (!s || s.version !== 1 || s.revision !== this.revision || !s.ids?.length || !s.ids.every(id=>this.cardsById.has(id)) || !s.queue?.length || !s.queue.every(id=>s.ids.includes(id)) || !s.config || !s.stage || !Array.isArray(s.missed) || !['question','round'].includes(s.phase) || s.index<0 || s.index>=s.queue.length) return null;
+      return s;
+    } catch { return null; }
+  },
+  persist() {
+    if (!this.state || this.state.phase==='done') return;
+    try { localStorage.setItem(this.storageKey(), JSON.stringify(this.state)); }
+    catch { if (!this._warned) { this._warned=true; Toast.show('Learn progress could not be saved locally.'); } }
+  },
+  clear() { try { localStorage.removeItem(this.storageKey()); } catch {} },
   init() {
-    const setId = App.activeSetId;
-    if (!setId) { App.navigate('sets'); return; }
-    const set = DB.Sets.get(setId);
-    if (!set || set.cards.length === 0) { App.navigate('sets'); return; }
-
-    this._setId    = setId;
-    this._allCards = set.cards;
-    this._startMs  = Date.now();
-
-    document.getElementById('learn-title').textContent = set.title;
-    document.getElementById('learn-sub').textContent   = set.subject;
-
-    document.getElementById('learn-result').classList.add('hidden');
-    document.getElementById('learn-card-wrap').classList.remove('hidden');
-
-    DB.Meta.recordStudyDay();
-    this.restart();
+    this.set=DB.Sets.get(App.activeSetId);
+    if (!this.set?.cards.length) { Studio.reviewOnly=false; App.navigate('sets'); return; }
+    this._setId=this.set.id;
+    this._allCards=this.set.cards;
+    this.revision=this.fingerprint(this.set);
+    this.cardsById=new Map(this._allCards.map(c=>[c.id,c]));
+    this._warned=false;
+    this.el('learn-title').textContent=this.set.title;
+    this.el('learn-sub').textContent=this.set.subject;
+    const review=!!Studio.reviewOnly; Studio.reviewOnly=false;
+    this.state=this.read();
+    if (this.state) { this.showSession(); this.state.phase==='round'?this.renderRound():this.renderQuestion(); Toast.show('Resumed your saved Learn session.'); return; }
+    this.clear();
+    let pref={...this.defaults};
+    try { pref={...pref,...JSON.parse(localStorage.getItem('quizly_learn_preferences')||'{}')}; } catch {}
+    this.showSetup({...pref,scope:review?'due':'all'});
   },
-
-  restart() {
-    // Prioritise cards that have been wrong more, then unseen
-    const p = DB.Progress.forSet(this._setId);
-    this._queue = Utils.shuffle(this._allCards).map(c => {
-      const stat = p.cards?.[c.id];
-      const weight = stat ? (stat.incorrect - stat.correct) : 0;
-      return { card: c, weight };
-    }).sort((a, b) => b.weight - a.weight).map(x => x.card);
-
-    this._index    = 0;
-    this._correct  = 0;
-    this._wrong    = 0;
-    this._answered = false;
-    this._startMs  = Date.now();
-
-    document.getElementById('learn-result').classList.add('hidden');
-    document.getElementById('learn-card-wrap').classList.remove('hidden');
-
-    this._render();
+  cardsFor(scope) {
+    if (scope==='due') return Studio.due(this.set);
+    if (scope==='starred') { const stars=Studio.stars(); return this._allCards.filter(c=>stars[c.id]); }
+    return this._allCards;
   },
-
-  _render() {
-    const card    = this._queue[this._index];
-    const total   = this._queue.length;
-    const remain  = total - this._index;
-    const pct     = Math.round((this._index / total) * 100);
-
-    document.getElementById('learn-progress-fill').style.width  = pct + '%';
-    document.getElementById('learn-progress-text').textContent  = this._index + ' / ' + total;
-    document.getElementById('lsc-correct').textContent  = this._correct + ' correct';
-    document.getElementById('lsc-wrong').textContent    = this._wrong + ' incorrect';
-    document.getElementById('lsc-remain').textContent   = remain + ' remaining';
-
-    document.getElementById('learn-question').textContent = card.definition;
-    document.getElementById('learn-feedback').className   = 'quiz-feedback hidden';
-    document.getElementById('learn-next-btn').classList.add('hidden');
-    this._answered = false;
-
-    const options = Utils.buildOptions(this._allCards, card, 'term', Math.min(4, this._allCards.length));
-    const container = document.getElementById('learn-options');
-    container.innerHTML = '';
-    const keys = ['A', 'B', 'C', 'D'];
-    options.forEach((opt, i) => {
-      const btn = document.createElement('button');
-      btn.className = 'quiz-option';
-      btn.innerHTML = `<span class="opt-key">${keys[i]}</span>${_esc(opt)}`;
-      btn.addEventListener('click', () => this._select(opt, card.term));
-      container.appendChild(btn);
+  showSetup(config=this.defaults) {
+    this.el('learn-setup').classList.remove('hidden');
+    this.el('learn-session').classList.add('hidden');
+    this.el('learn-settings').classList.add('hidden');
+    this.el('learn-finish-early').classList.add('hidden');
+    this.el('learn-back').textContent='← Back to set';
+    for (const key of ['direction','mode','scope']) this.el('learn-'+key).value=config[key];
+    this.el('learn-forgiving').checked=!!config.forgiving;
+    this.el('learn-scope').onchange=()=>this.updateScope();
+    this.updateScope();
+  },
+  updateScope() {
+    const n=this.cardsFor(this.el('learn-scope').value).length;
+    this.el('learn-scope-count').textContent=n ? n+' '+(n===1?'card':'cards')+' in this session' : 'No cards in this selection. Choose another scope.';
+    this.el('learn-start').disabled=!n;
+  },
+  configure() {
+    if (this.state && this.state.phase!=='done' && !confirm('Start a new session with different settings? Your recorded answers will be kept, but this session will be replaced.')) return;
+    const config=this.state?.config || this.defaults;
+    this.state=null; this.clear(); this.showSetup(config);
+  },
+  start(ids=null, config=null) {
+    config=config||{direction:this.el('learn-direction').value,mode:this.el('learn-mode').value,scope:this.el('learn-scope').value,forgiving:this.el('learn-forgiving').checked};
+    const selected=ids ? this._allCards.filter(c=>ids.includes(c.id)) : this.cardsFor(config.scope);
+    if (!selected.length) return Toast.show('No cards available for this session.');
+    const progress=DB.Progress.forSet(this._setId).cards||{};
+    const ordered=Utils.shuffle(selected).sort((a,b)=>((progress[b.id]?.incorrect||0)-(progress[b.id]?.correct||0))-((progress[a.id]?.incorrect||0)-(progress[a.id]?.correct||0)));
+    const cardIds=ordered.map(c=>c.id);
+    try { localStorage.setItem('quizly_learn_preferences',JSON.stringify(config)); } catch {}
+    this.state={version:1,revision:this.revision,config,ids:cardIds,queue:cardIds.slice(),index:0,stage:Object.fromEntries(cardIds.map(id=>[id,0])),round:1,correct:0,wrong:0,missed:[],phase:'question',feedback:null,question:null,elapsed:0};
+    this.showSession(); this.renderQuestion();
+  },
+  showSession() {
+    this.el('learn-setup').classList.add('hidden'); this.el('learn-session').classList.remove('hidden'); this.el('learn-settings').classList.remove('hidden');
+    this.el('learn-finish-early').classList.remove('hidden'); this.el('learn-back').textContent='← Save & exit';
+  },
+  showOnly(id) {
+    for (const name of ['learn-card-wrap','learn-round-end','learn-result']) this.el(name).classList.toggle('hidden',name!==id);
+  },
+  get mastered() { return this.state.ids.filter(id=>this.state.stage[id]===2).length; },
+  updateProgress() {
+    const s=this.state, mastered=this.mastered, total=s.ids.length, pct=Utils.pct(mastered,total);
+    this.el('learn-progress-text').textContent=mastered+' / '+total+' mastered';
+    this.el('learn-round-label').textContent='Round '+s.round;
+    this.el('learn-progress-fill').style.width=pct+'%';
+    this.el('learn-progress-track').setAttribute('aria-valuenow',pct);
+    this.el('lsc-correct').textContent=s.correct+' correct';
+    this.el('lsc-wrong').textContent=s.wrong+' incorrect';
+    this.el('lsc-remain').textContent=(total-mastered)+' left to master';
+  },
+  makeQuestion() {
+    const s=this.state,c=this.card,field=s.config.direction,promptField=field==='term'?'definition':'term',prompt=c[promptField],answer=c[field];
+    const strict=this.strict(prompt)||this.strict(answer);
+    const key=x=>this.answerKey(x,strict);
+    const valid=[...new Map(this._allCards.filter(x=>key(x[promptField])===key(prompt)).map(x=>[key(x[field]),x[field]])).values()];
+    let type=s.config.mode==='written'||(s.config.mode==='mixed'&&s.stage[c.id]===1)?'written':'choice';
+    // Never offer two valid answers as distractors; identical prompts can have several valid answers.
+    const validKeys=new Set(valid.map(key));
+    const pool=[...new Map(this._allCards.filter(x=>!validKeys.has(key(x[field]))).map(x=>[key(x[field]),x[field]])).values()];
+    if (!pool.length) type='written';
+    return {type,prompt,answer,valid,strict,options:type==='choice'?Utils.shuffle([answer,...Utils.shuffle(pool).slice(0,3)]):[]};
+  },
+  renderQuestion() {
+    const s=this.state;
+    s.question ||= this.makeQuestion();
+    const q=s.question;
+    this.showOnly('learn-card-wrap'); this.el('learn-finish-early').classList.remove('hidden'); this.updateProgress();
+    this.el('learn-step-label').textContent=q.type==='choice'?'Multiple choice':'Written recall';
+    this.el('learn-question-count').textContent='Question '+(s.index+1)+' of '+s.queue.length;
+    this.el('learn-prompt-label').textContent=s.config.direction==='term'?'Definition':'Term';
+    this.el('learn-question').textContent=q.prompt;
+    this.el('learn-answer-label').textContent=q.type==='choice'?'Choose the matching '+s.config.direction+'.':'Write the matching '+s.config.direction+'.';
+    const box=this.el('learn-options'); box.replaceChildren(); box.classList.toggle('learn-choice-grid',q.type==='choice');
+    if (q.type==='choice') q.options.forEach((v,i)=>{
+      const b=document.createElement('button'); b.type='button'; b.className='quiz-option'; b.dataset.answer=v;
+      const k=document.createElement('span'); k.className='opt-key'; k.textContent=i+1;
+      const t=document.createElement('span'); t.className='learn-option-text'; t.textContent=v; b.append(k,t);
+      b.onclick=()=>this.answer(v); box.append(b);
     });
-  },
-
-  _select(chosen, correct) {
-    if (this._answered) return;
-    this._answered = true;
-    const isCorrect = chosen === correct;
-    if (isCorrect) this._correct++; else this._wrong++;
-    DB.Progress.recordCard(this._setId, this._queue[this._index].id, isCorrect);
-
-    // Style options
-    document.querySelectorAll('#learn-options .quiz-option').forEach(btn => {
-      btn.classList.add('disabled');
-      const text = btn.textContent.slice(1); // strip key letter
-      if (text === correct)      btn.classList.add('correct');
-      else if (text === chosen)  btn.classList.add('wrong');
-    });
-
-    const fb = document.getElementById('learn-feedback');
-    fb.className = 'quiz-feedback ' + (isCorrect ? 'correct' : 'wrong');
-    fb.textContent = isCorrect
-      ? 'Correct!'
-      : 'The correct answer was: ' + correct;
-
-    document.getElementById('learn-next-btn').classList.remove('hidden');
-  },
-
-  next() {
-    this._index++;
-    if (this._index >= this._queue.length) {
-      this._finish();
-    } else {
-      this._render();
+    else {
+      const form=document.createElement('form'); form.className='learn-answer-form';
+      form.innerHTML='<textarea id="learn-written" class="form-input" rows="2" placeholder="Type your answer…" aria-label="Your answer" required></textarea><button class="btn-primary" type="submit">Check answer</button>';
+      form.onsubmit=e=>{e.preventDefault(); const v=form.querySelector('textarea').value; if(v.trim()) this.answer(v);};
+      form.querySelector('textarea').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit();}};
+      box.append(form);
     }
+    this.el('learn-key-hint').textContent=q.type==='choice'?'1–'+q.options.length+' to select':'Enter to check · Shift + Enter for a new line';
+    if(s.feedback) this.renderFeedback(false);
+    else {
+      this.el('learn-feedback').className='quiz-feedback hidden';
+      this.el('learn-next-btn').classList.add('hidden');
+      this.el('learn-skip-btn').classList.remove('hidden');
+      this._questionStart=Date.now();
+      if(q.type==='written') this.el('learn-written').focus({preventScroll:true});
+    }
+    this.persist();
   },
-
-  _finish() {
-    const dur = Date.now() - this._startMs;
-    const pct = Utils.pct(this._correct, this._queue.length);
-    DB.Progress.recordSession(this._setId, this._correct, this._queue.length);
-    DB.Sessions.log(this._setId, 'learn', this._correct, this._queue.length, dur);
-
-    document.getElementById('learn-card-wrap').classList.add('hidden');
-    document.getElementById('learn-result').classList.remove('hidden');
-    document.getElementById('learn-result-sub').textContent =
-      pct + '% — ' + Utils.grade(pct) + ' — ' + Utils.formatDuration(dur);
-
-    const stats = document.getElementById('learn-result-stats');
-    stats.innerHTML = `
-      <div class="result-stat-card correct">
-        <span class="result-stat-val">${this._correct}</span>Correct
-      </div>
-      <div class="result-stat-card wrong">
-        <span class="result-stat-val">${this._wrong}</span>Incorrect
-      </div>
-    `;
+  answer(value) {
+    const s=this.state;
+    if(!s || s.phase!=='question' || s.feedback) return;
+    if(value!==null && !String(value).trim()) return;
+    const q=s.question,c=this.card,key=x=>this.answerKey(x,q.strict);
+    const exact=value!==null&&q.valid.some(a=>key(a)===key(value));
+    const close=!exact&&value!==null&&q.type==='written'&&s.config.forgiving&&!q.strict&&q.valid.some(a=>Utils.checkTyped(value,a)!=='wrong');
+    const ok=exact||close;
+    if(ok) {
+      s.correct++;
+      s.stage[c.id]=(q.type==='choice'&&s.config.mode==='mixed')?1:2;
+    } else {
+      s.wrong++;
+      if(!s.missed.includes(c.id)) s.missed.push(c.id);
+    }
+    s.elapsed+=Math.max(0,Date.now()-(this._questionStart||Date.now()));
+    // Retain established history, but do not move a card's review date forward on the
+    // preliminary recognition step; only completed recall earns the next interval.
+    const prev=DB.Progress.forSet(this._setId).cards?.[c.id];
+    DB.Progress.recordCard(this._setId,c.id,ok);
+    if(ok&&s.stage[c.id]!==2) {
+      const p=DB.Progress.forSet(this._setId),stat=p.cards[c.id];
+      stat.interval=prev?.interval||0; stat.nextReview=prev?.nextReview||new Date().toISOString();
+      DB.Progress._save(this._setId,p);
+    }
+    DB.Meta.recordStudyDay(); App._updateStreak();
+    s.feedback={value,ok,close};
+    this.persist(); this.updateProgress(); this.renderFeedback(true);
   },
+  renderFeedback(focus) {
+    const s=this.state,q=s.question,f=s.feedback,key=x=>this.answerKey(x,q.strict);
+    this.el('learn-options').querySelectorAll('button').forEach(b=>{
+      b.disabled=true;
+      if(b.classList.contains('quiz-option')) {
+        const isRight=q.valid.some(a=>key(a)===key(b.dataset.answer));
+        b.classList.add('disabled');
+        if(isRight) b.classList.add('correct'); else if(f.value===b.dataset.answer) b.classList.add('wrong');
+      }
+    });
+    const written=this.el('learn-written'); if(written) { written.value=f.value??''; written.disabled=true; }
+    const fb=this.el('learn-feedback'); fb.className='quiz-feedback '+(f.ok?'correct':'wrong');
+    fb.replaceChildren();
+    const title=document.createElement('strong'); title.textContent=f.ok?(f.close?'Accepted — close match':'Correct!'):(f.value===null?'Keep practicing':'Not quite');
+    const detail=document.createElement('div');
+    detail.textContent=f.ok&&!f.close?(s.stage[this.card.id]===2?'Mastered for this session.':'Great — written recall is next.'):'Correct answer: '+q.answer;
+    fb.append(title,detail);
+    if(q.valid.length>1) { const alt=document.createElement('div'); alt.textContent='Also accepted: '+q.valid.filter(a=>key(a)!==key(q.answer)).join(' · '); fb.append(alt); }
+    if(!f.ok) { const again=document.createElement('div'); again.textContent='This card will return next round.'; fb.append(again); }
+    this.el('learn-skip-btn').classList.add('hidden');
+    this.el('learn-key-hint').textContent='Enter to continue';
+    const next=this.el('learn-next-btn'); next.textContent=s.index===s.queue.length-1?'See round results':'Continue'; next.classList.remove('hidden');
+    if(focus) next.focus({preventScroll:true});
+  },
+  next() {
+    const s=this.state;
+    if(!s||s.phase!=='question'||!s.feedback) return;
+    if(s.index+1<s.queue.length) { s.index++; s.feedback=null; s.question=null; this.renderQuestion(); }
+    else if(this.mastered===s.ids.length) this.finish();
+    else { s.phase='round'; this.persist(); this.renderRound(); }
+  },
+  renderRound() {
+    this.showOnly('learn-round-end'); this.el('learn-finish-early').classList.add('hidden'); this.updateProgress();
+    this.el('learn-round-title').textContent='Round '+this.state.round+' complete';
+    this.el('learn-round-sub').textContent=(this.state.ids.length-this.mastered)+' cards still need practice. Continue when ready, or finish for now.';
+  },
+  nextRound() {
+    const s=this.state;
+    if(s.phase!=='round') return;
+    s.queue=Utils.shuffle(s.ids.filter(id=>s.stage[id]!==2)); s.index=0; s.round++; s.feedback=null; s.question=null; s.phase='question'; this.renderQuestion();
+  },
+  finish() {
+    const s=this.state;
+    if(!s||s.phase==='done') return;
+    const total=s.correct+s.wrong;
+    s.phase='done';
+    if(total) { DB.Progress.recordSession(this._setId,s.correct,total); DB.Sessions.log(this._setId,'learn',s.correct,total,s.elapsed); }
+    this.clear(); this.showOnly('learn-result'); this.updateProgress();
+    this.el('learn-finish-early').classList.add('hidden'); this.el('learn-back').textContent='← Back to set';
+    this.el('learn-result-title').textContent=this.mastered===s.ids.length?'You mastered the session!':'Session finished';
+    this.el('learn-result-sub').textContent=Utils.pct(s.correct,total)+'% answer accuracy · '+Utils.formatDuration(s.elapsed)+' active practice';
+    this.el('learn-result-stats').innerHTML='<div class="result-stat-card correct"><span class="result-stat-val">'+this.mastered+'/'+s.ids.length+'</span>Mastered</div><div class="result-stat-card"><span class="result-stat-val">'+s.correct+'</span>Correct answers</div><div class="result-stat-card"><span class="result-stat-val">'+s.wrong+'</span>Missed answers</div>';
+    const list=this.el('learn-review-list'); list.replaceChildren();
+    const review=s.ids.filter(id=>s.missed.includes(id)||s.stage[id]!==2);
+    if(review.length) {
+      const head=document.createElement('h3');head.textContent='Cards to revisit'; list.append(head);
+      const items=document.createElement('div'); items.className='learn-review-items';
+      review.forEach(id=>{const c=this.cardsById.get(id),r=document.createElement('div');r.className='learn-review-row';const a=document.createElement('strong'),b=document.createElement('span');a.textContent=c.term;b.textContent=c.definition;r.append(a,b);items.append(r);});list.append(items);
+    }
+    this.el('learn-retry').classList.toggle('hidden',!review.length);
+    this.el('learn-retry').textContent='Review '+review.length+' '+(review.length===1?'card':'cards');
+  },
+  finishEarly() { if(this.state?.phase!=='done'&&confirm('Finish this session now? Answer history will be saved, and unmastered cards will appear in the review list.'))this.finish(); },
+  retry() { const s=this.state; this.start(s.ids.filter(id=>s.missed.includes(id)||s.stage[id]!==2),s.config); },
+  restart() { this.configure(); },
+  leave() { this.persist(); Studio.open(this._setId); }
 };
 
 /* ============================================
@@ -2401,15 +2513,16 @@ const CreatePage = {
     row.innerHTML = `
       <div class="card-row-header">
         <span class="card-row-num">Card ${n}</span>
-        <button class="card-row-remove" title="Remove card" onclick="CreatePage.removeRow(this)">
+        <button class="card-row-remove" type="button" title="Remove card" aria-label="Remove card" onclick="CreatePage.removeRow(this)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
       <div class="card-inputs">
-        <textarea class="card-textarea" placeholder="Term" data-field="term">${card ? _esc(card.term) : ''}</textarea>
-        <textarea class="card-textarea" placeholder="Definition" data-field="def">${card ? _esc(card.definition) : ''}</textarea>
+        <label class="editor-field"><span>Term</span><textarea class="card-textarea" placeholder="Enter term" data-field="term">${card ? _esc(card.term) : ''}</textarea></label>
+        <label class="editor-field"><span>Definition</span><textarea class="card-textarea" placeholder="Enter definition" data-field="def">${card ? _esc(card.definition) : ''}</textarea></label>
       </div>
     `;
+    const flags=document.createElement('div'); flags.className='editor-row-flags hidden'; flags.id='editor-flags-'+Date.now()+'-'+Math.random().toString(36).slice(2); row.append(flags);
     if (card?.id) row.dataset.cardId = card.id;
     document.getElementById('card-rows').appendChild(row);
     this._updateCount();
@@ -2461,15 +2574,22 @@ const CreatePage = {
     const cards   = this._collectCards();
 
     if (!title) { Toast.show('Please enter a title.', 'error'); return; }
+    const audit = EditorAudit.scan();
+    if (audit.incomplete.length) {
+      Toast.show('Complete or remove unfinished cards before saving.', 'error');
+      EditorAudit.jump(audit.incomplete[0]); return;
+    }
     const valid = cards.filter(c => c.term && c.definition);
     if (valid.length === 0) {
       Toast.show('Add at least one complete card (term and definition).', 'error');
       return;
     }
 
+    if (audit.exactRemove.length && !confirm('This set contains '+audit.exactRemove.length+' repeated identical card(s). Save with duplicates? Cancel to review or remove them.')) return;
     const editId = document.getElementById('edit-set-id').value;
     let set;
     if (editId) {
+      if (!DB.Sets.get(editId)) { Toast.show('The original set no longer exists. Restore it or create a new set.', 'error'); return; }
       set = DB.Sets.update(editId, title, subject, desc, valid);
       Toast.show('Set updated.', 'success');
     } else {
@@ -2478,7 +2598,7 @@ const CreatePage = {
     }
 
     App.activeSetId = set.id;
-    App.navigate('flashcards');
+    Studio.open(set.id);
   },
 
   cancel() {
@@ -2830,8 +2950,9 @@ const ImportModal = {
     }
 
     status.className = 'import-status ' + (skipped ? 'warn' : 'ok');
+    const seenPairs=new Set(); let repeated=0; for(const c of cards){const key=EditorAudit.pair(EditorAudit.exact(c.term),EditorAudit.exact(c.definition)); if(seenPairs.has(key))repeated++;seenPairs.add(key)}
     status.textContent = cards.length + (cards.length === 1 ? ' card' : ' cards') + ' found' +
-      (skipped ? ' — ' + skipped + ' row' + (skipped === 1 ? '' : 's') + ' skipped (missing term or definition)' : '');
+      (skipped ? ' — ' + skipped + ' row' + (skipped === 1 ? '' : 's') + ' skipped (missing term or definition)' : '') + (repeated ? ' · '+repeated+' repeated identical '+(repeated===1?'pair':'pairs')+'; review after import' : '');
 
     const SHOW = 5;
     cards.slice(0, SHOW).forEach(c => {
@@ -2889,6 +3010,7 @@ const ImportModal = {
     if (!titleEl.value.trim() && this._fileBase) titleEl.value = this._fileBase.slice(0, 80);
 
     const n = this._cards.length;
+    EditorAudit.scan(); Polish.saveDraft();
     Modal.close('modal-import');
     Toast.show('Imported ' + n + (n === 1 ? ' card' : ' cards') + '. Review them, then save the set.', 'success', 3200);
     rowsEl.lastElementChild?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });

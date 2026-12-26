@@ -1853,6 +1853,159 @@ select.form-input { cursor: pointer; }
 </style><style>
 .v4-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0;padding:12px;border:1px solid var(--border,#dce1ef);border-radius:12px}.v4-toolbar label{display:flex;align-items:center;gap:7px;font-size:.85rem}.v4-toolbar select{font:inherit;padding:7px;border:1px solid #aab3c8;border-radius:7px;background:transparent;color:inherit}.v4-toolbar small,#v4-draft-status{font-size:.78rem;opacity:.8}.v4-duplicate{outline:2px solid #d97706}.term-row span,.term-row b,.preview-face strong,.fc-inner{white-space:pre-wrap;overflow-wrap:anywhere}.match-tile[draggable=true]{cursor:grab}.match-tile:focus-visible,button:focus-visible{outline:3px solid #7485ff;outline-offset:3px}.match-tile.matched{cursor:default}.card-row-header span:last-child{display:flex;gap:4px}.card-row-header .btn-outline{padding:3px 9px}.set-card,.folder-tile,.mode-grid button{transition:transform .15s ease,box-shadow .15s ease}.set-card:hover,.folder-tile:hover,.mode-grid button:hover{transform:translateY(-2px)}@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}@media(max-width:600px){.v4-toolbar{gap:8px}.v4-toolbar label{flex-wrap:wrap}.v4-toolbar select{max-width:190px}}
 
+</style>
+<style>
+/* Quizly V5 — focused study workspace and editor polish. */
+:root{--radius:10px;--radius-lg:14px;--success:#16794e;--danger:#b82e3d;--warn:#956100;--warn-light:#fff5d8;--shadow:0 2px 8px rgba(22,30,60,.055);--shadow-md:0 8px 24px rgba(22,30,60,.11)}
+html[data-theme=dark]{--success:#81d9ae;--danger:#ff9ba8;--warn:#ffd378;--warn-light:#473819;--shadow:0 2px 8px #0002;--shadow-md:0 8px 24px #0004}
+body{line-height:1.5}
+.page{padding:36px 40px 56px}
+.page-header{align-items:flex-start;gap:16px}
+.page-title{font-size:clamp(1.55rem,2.5vw,1.9rem);letter-spacing:-.025em}
+.page-sub{font-size:.875rem;overflow-wrap:anywhere}
+.section-title{letter-spacing:-.01em}
+.btn-primary,.btn-outline,.btn-ghost{min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:650;line-height:1.35;white-space:normal;text-align:center}
+.btn-primary{background:#4255e9;color:#fff}
+.btn-primary:hover{background:#3547d2}
+.btn-outline,.btn-ghost{border-color:var(--border)}
+button,input,select,textarea{font:inherit}
+button:disabled{cursor:default}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.form-input,.search-input{min-height:42px;line-height:1.45}
+.sidebar{border-right:1px solid var(--border)}
+.nav-item{font-weight:550;min-height:36px}
+.set-card-title,.folder-tile strong,.mode-grid button,.term-row span,.term-row b{overflow-wrap:anywhere}
+.set-card:hover,.folder-tile:hover,.mode-grid button:hover{transform:none;box-shadow:var(--shadow-md);border-color:var(--border-dark)}
+.score-chip.correct,.quiz-option.correct,.quiz-feedback.correct{color:var(--success)}
+.score-chip.wrong,.quiz-option.wrong,.quiz-feedback.wrong{color:var(--danger)}
+.quiz-option.correct .opt-key{background:#16794e;color:white}
+.quiz-option.wrong .opt-key{background:#b82e3d;color:white}
+.learn-shell{max-width:900px;margin:0 auto}
+.learn-back{margin-bottom:16px}
+.learn-header{margin-bottom:20px}
+.learn-header .page-sub{font-size:1rem;margin-top:5px}
+.learn-panel,.learn-overview{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:24px;box-shadow:var(--shadow)}
+.learn-panel h2{font-size:1.35rem;letter-spacing:-.025em;margin-bottom:8px}
+.learn-panel>p{color:var(--text-muted);font-size:.95rem}
+.learn-config-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px}
+.learn-config-grid label{font-size:.85rem;font-weight:650;color:var(--text-muted);min-width:0}
+.learn-config-grid select{display:block;width:100%;margin-top:6px;color:var(--text);font-size:.9rem;background:var(--surface-alt)}
+.learn-toggle{display:flex;align-items:flex-start;gap:10px;font-size:.9rem;margin:22px 0;color:var(--text)}
+.learn-toggle input,.editor-tools input{accent-color:#4255e9;width:17px;height:17px;flex-shrink:0;margin-top:3px}
+.learn-setup-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:20px;border-top:1px solid var(--border)}
+#learn-scope-count{color:var(--text-muted);font-size:.88rem}
+.learn-overview{padding:17px 22px;margin-bottom:18px}
+.learn-overview .learn-progress-row{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin:0 0 13px}
+.learn-progress-row>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#learn-progress-text{font-size:.9rem;color:var(--text)}
+#learn-round-label{font-size:.82rem;color:var(--text-muted);font-weight:600}
+.learn-overview .progress-track{height:9px;border-radius:8px}
+.learn-overview .progress-fill{border-radius:8px;background:var(--primary)}
+.learn-overview .learn-score-row{margin:0;gap:8px}
+.learn-question-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--text-muted);font-size:.83rem;font-weight:650}
+#learn-step-label{color:var(--primary);background:var(--primary-light);padding:4px 9px;border-radius:6px}
+#page-learn .quiz-prompt-card{border:0;padding:22px 0 24px;margin:0;box-shadow:none;background:none}
+#page-learn .quiz-prompt-label{color:var(--text-muted);font-size:.78rem;text-transform:none;letter-spacing:0}
+#page-learn .quiz-question{font-size:clamp(1.25rem,3vw,1.8rem);line-height:1.45;font-weight:650;white-space:pre-wrap;overflow-wrap:anywhere}
+#learn-answer-label{font-weight:600;font-size:.87rem;margin:0 0 10px;color:var(--text-muted)}
+#learn-options{margin-bottom:16px;gap:10px}
+#learn-options.learn-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#learn-options .quiz-option{min-height:68px;border-radius:10px;padding:12px 14px;font-size:1rem;line-height:1.4;align-items:center}
+#learn-options .opt-key{border-radius:7px;width:30px;height:30px;font-size:.83rem}
+.learn-option-text{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#learn-options .quiz-option:disabled{opacity:1}
+#learn-options form.learn-answer-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px}
+#learn-written{width:100%;resize:vertical;min-height:72px;font-size:1rem;white-space:pre-wrap}
+#learn-feedback{font-size:.91rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;padding:14px 16px}
+#learn-feedback strong{display:block;margin-bottom:3px}
+.learn-card-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--border);padding-top:16px;min-height:54px}
+.learn-key-hint{font-size:.76rem;color:var(--text-muted);margin-left:auto}
+.learn-summary-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:22px}
+#learn-result .result-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0;text-align:center}
+#learn-result .result-stat-card{background:var(--surface-alt);border:0;padding:12px 8px;min-width:0;font-size:.8rem}
+#learn-result .result-stat-val{font-size:1.6rem}
+#learn-review-list h3{font-size:1rem;margin:18px 0 8px}
+.learn-review-items{max-height:300px;overflow:auto;border:1px solid var(--border);border-radius:10px}
+.learn-review-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px;border-bottom:1px solid var(--border);white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem}
+.learn-review-row:last-child{border-bottom:none}
+#page-create{max-width:1050px}
+.create-form{max-width:none}
+#page-create .form-group{margin-bottom:18px}
+#page-create .form-label{font-size:.86rem;font-weight:650;color:var(--text)}
+#page-create .card-count-label{font-size:.84rem}
+.editor-tools{padding:14px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--border);margin-bottom:16px}
+.editor-tools-main,.editor-tools-secondary{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.editor-tools-main strong{font-size:.94rem}
+#editor-audit-status{font-size:.8rem;color:var(--text-muted);margin-top:3px}
+.editor-tools-secondary{justify-content:flex-start;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+.editor-tools-secondary label{display:flex;align-items:center;gap:7px;font-size:.83rem;color:var(--text-muted)}
+.editor-tools-secondary label input{margin:0}
+.editor-tools-secondary .btn-ghost{font-size:.8rem;min-height:32px;padding:5px 9px}
+#v4-draft-status{margin-left:auto;color:var(--text-muted);opacity:1}
+.editor-audit-panel{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.editor-audit-note{color:var(--text-muted);font-size:.83rem;margin-bottom:8px}
+#editor-audit-list{max-height:320px;overflow:auto}
+.editor-audit-group{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:.83rem}
+.editor-audit-group>div{min-width:0;overflow-wrap:anywhere}
+.editor-audit-group small{display:block;color:var(--text-muted);margin-top:2px}
+.editor-audit-group button{flex-shrink:0;min-height:33px;font-size:.78rem}
+#editor-remove-exact{margin-top:10px;color:var(--danger)}
+#page-create .card-row{padding:16px;transition:border-color .15s;scroll-margin:18px}
+#page-create .card-row-header{margin-bottom:12px}
+#page-create .card-row-num{font-size:.86rem;font-weight:700;text-transform:none;letter-spacing:0;color:var(--text)}
+.editor-row-actions{display:flex;gap:5px;align-items:center}
+.editor-row-actions .btn-ghost,.editor-row-actions .card-row-remove{min-height:32px;width:32px;height:32px;padding:0;border:1px solid var(--border);border-radius:7px;font-size:1rem;color:var(--text-muted)}
+.editor-row-actions .card-row-remove:hover{color:var(--danger)}
+.editor-field{display:flex;flex-direction:column;min-width:0;gap:6px}
+.editor-field>span{font-size:.78rem;font-weight:650;color:var(--text-muted)}
+#page-create .card-textarea{min-height:82px;font-size:.94rem;line-height:1.5;background:var(--bg);border-color:var(--border)}
+#page-create .card-textarea[aria-invalid=true]{border-color:var(--warn)}
+#page-create .card-row.editor-flagged{border-color:var(--warn)}
+#page-create .card-row.editor-exact{border-color:var(--danger)}
+#page-create .card-row.editor-incomplete{border-style:dashed}
+.editor-row-flags{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}
+.editor-flag{font-size:.76rem;font-weight:600;line-height:1.4;padding:4px 8px;background:var(--warn-light);color:var(--warn);border-radius:6px;overflow-wrap:anywhere;max-width:100%}
+.editor-flag.flag-exact{background:var(--danger-light);color:var(--danger)}
+.editor-flag.flag-library{background:var(--primary-light);color:var(--primary)}
+#page-create .form-actions{position:sticky;bottom:0;z-index:2;background:var(--bg);padding:12px 0;border-top:1px solid var(--border)}
+@media(max-width:850px){.learn-config-grid{grid-template-columns:1fr 1fr}.page{padding:26px 24px 40px}}
+@media(max-width:700px){
+ .page{padding:22px 14px 44px}
+ .learn-config-grid{grid-template-columns:1fr}
+ .learn-panel{padding:17px}
+ .learn-overview{padding:14px}
+ #learn-options.learn-choice-grid{grid-template-columns:1fr}
+ #learn-options .quiz-option{min-height:56px}
+ #learn-options form.learn-answer-form{grid-template-columns:1fr}
+ .learn-key-hint{display:none}
+ .learn-setup-footer{align-items:flex-start;flex-direction:column}
+ .learn-setup-footer button{width:100%}
+ .learn-summary-actions button{flex:1}
+ #page-create .card-inputs{grid-template-columns:1fr}
+ #page-create .card-textarea{min-height:66px}
+ .editor-tools-main{align-items:flex-start}
+ .editor-tools-secondary{gap:8px}
+ #v4-draft-status{margin-left:0}
+ .editor-audit-group{flex-wrap:wrap}
+ .header-actions{flex-wrap:wrap}
+}
+
+
+.home-heading{align-items:center;margin-bottom:14px}
+.studio-top{margin-bottom:20px}
+.studio-hero{margin-top:0}
+.studio-hero h2{margin-top:0}
+.studio-hero button{white-space:normal}
+@media(max-width:700px){
+ body{height:100dvh}
+ .sidebar{flex-shrink:0;overflow:hidden;border-bottom:1px solid var(--border);border-right:0}
+ .sidebar-logo{display:flex;align-items:center;flex-shrink:0;padding:12px}
+ .sidebar-nav{min-width:0;overflow-x:auto;scrollbar-width:thin}
+ .nav-item{width:auto;flex:0 0 auto;white-space:nowrap;padding:8px}
+ .main{height:auto;min-height:0;flex:1;min-width:0}
+ .learn-header{flex-wrap:wrap}
+ .studio-top input{flex-basis:100%}
+}
 </style></head>
 <body>
 
@@ -1930,8 +2083,8 @@ select.form-input { cursor: pointer; }
     <!-- HOME -->
     <section class="page" id="page-tools"><div id="advanced-content"></div></section><section class="page" id="page-customtest"><div id="customtest-content"></div></section><section class="page active" id="page-home">
       <div class="studio-top"><input class="search-input" placeholder="Search your study sets" aria-label="Search study sets" onkeydown="if(event.key==='Enter'){App.navigate('sets');document.getElementById('sets-search').value=this.value;SetsPage.filterSets(this.value)}"><button class="btn-outline" onclick="Studio.theme()">◐ Theme</button><button class="btn-primary" onclick="App.navigate('create')">+ Create</button></div>
-      <button class="btn-outline" style="float:right" onclick="Advanced.show()">Study tools</button><p class="eyebrow">YOUR STUDY SPACE</p><h1 class="page-title" id="home-greeting">Welcome back</h1><p class="page-sub">A little progress every day goes a long way.</p>
-      <div class="studio-hero"><div><small>DAILY REVIEW</small><h2>Make it stick.</h2><p id="review-caption"></p></div><button onclick="Studio.review()">Start review →</button></div>
+      <div class="page-header home-heading"><h1 class="page-title" id="home-greeting">Welcome back</h1><button class="btn-outline" onclick="Advanced.show()">Study tools</button></div>
+      <div class="studio-hero"><div><h2>Daily review</h2><p id="review-caption"></p></div><button onclick="Studio.review()">Start review →</button></div>
       <div id="studio-stats" class="studio-stats"></div><div hidden><span id="stat-sets"></span><span id="stat-studied"></span><span id="stat-accuracy"></span><span id="stat-streak"></span></div>
       <div class="studio-section"><h2 class="section-title">Continue studying</h2><button class="btn-ghost" onclick="App.navigate('sets')">View all →</button></div><div id="home-set-list" class="set-list"></div><div id="home-empty" class="empty-state hidden">No sets yet. <button class="btn-primary" onclick="App.navigate('create')">Create a set</button></div>
       <div class="studio-section"><h2 class="section-title">Your library</h2></div><div id="studio-folders" class="studio-folders"></div>
@@ -1948,7 +2101,7 @@ select.form-input { cursor: pointer; }
         </div>
       </div>
       <div class="search-bar-wrap">
-        <input type="text" class="search-input" id="sets-search" placeholder="Search sets..." oninput="SetsPage.filterSets(this.value)" />
+        <input type="text" class="search-input" id="sets-search" aria-label="Search study sets" placeholder="Search sets..." oninput="SetsPage.filterSets(this.value)" />
       </div>
       <div class="set-list" id="sets-list"></div>
     </section>
@@ -2024,39 +2177,64 @@ select.form-input { cursor: pointer; }
 
     <!-- LEARN -->
     <section class="page" id="page-learn">
-      <div class="page-header">
-        <div>
-          <h1 class="page-title" id="learn-title">Learn</h1>
-          <p class="page-sub" id="learn-sub"></p>
+      <div class="learn-shell">
+        <button class="btn-ghost learn-back" id="learn-back" onclick="LearnPage.leave()">← Back to set</button>
+        <div class="page-header learn-header">
+          <div><h1 class="page-title">Learn</h1><p class="page-sub" id="learn-title"></p><p class="page-sub hidden" id="learn-sub"></p></div>
+          <div class="header-actions"><button class="btn-outline hidden" id="learn-settings" onclick="LearnPage.configure()">Settings</button><button class="btn-ghost hidden" id="learn-finish-early" onclick="LearnPage.finishEarly()">Finish session</button></div>
         </div>
-      </div>
-      <div class="learn-progress-row">
-        <div class="progress-track" style="flex:1"><div class="progress-fill" id="learn-progress-fill" style="width:0%"></div></div>
-        <span class="learn-progress-text" id="learn-progress-text">0 / 0</span>
-      </div>
-      <div class="learn-score-row">
-        <div class="score-chip correct" id="lsc-correct">0 correct</div>
-        <div class="score-chip wrong" id="lsc-wrong">0 incorrect</div>
-        <div class="score-chip neutral" id="lsc-remain">0 remaining</div>
-      </div>
-      <div id="learn-card-wrap">
-        <div class="quiz-prompt-card">
-          <p class="quiz-prompt-label">What is the term for:</p>
-          <p class="quiz-question" id="learn-question"></p>
+        <div id="learn-setup" class="learn-panel">
+          <h2>Customize your session</h2>
+          <div class="learn-config-grid">
+            <label>Answer with<select id="learn-direction" class="form-input"><option value="term">Term</option><option value="definition">Definition</option></select></label>
+            <label>Question type<select id="learn-mode" class="form-input"><option value="mixed">Multiple choice, then written</option><option value="choice">Multiple choice</option><option value="written">Written</option></select></label>
+            <label>Study cards<select id="learn-scope" class="form-input"><option value="all">All cards</option><option value="due">Due for review</option><option value="starred">Starred cards</option></select></label>
+          </div>
+          <label class="learn-toggle"><input type="checkbox" id="learn-forgiving"> Accept small typos and missing accents (written answers)</label>
+          <div class="learn-setup-footer"><span id="learn-scope-count" role="status"></span><button id="learn-start" class="btn-primary" onclick="LearnPage.start()">Start learning</button></div>
         </div>
-        <div class="quiz-options" id="learn-options"></div>
-        <div class="quiz-feedback hidden" id="learn-feedback"></div>
-        <div class="quiz-next-row">
-          <button class="btn-primary hidden" id="learn-next-btn" onclick="LearnPage.next()">Next</button>
-        </div>
-      </div>
-      <div class="result-screen hidden" id="learn-result">
-        <h2 class="result-title">Round complete</h2>
-        <p class="result-sub" id="learn-result-sub"></p>
-        <div class="result-stats" id="learn-result-stats"></div>
-        <div class="result-actions">
-          <button class="btn-outline" onclick="LearnPage.restart()">Study Again</button>
-          <button class="btn-primary" onclick="App.navigate('quiz')">Take Quiz</button>
+        <div id="learn-session" class="hidden">
+          <div class="learn-overview">
+            <div class="learn-progress-row">
+              <div><strong id="learn-progress-text">0 / 0 mastered</strong><span id="learn-round-label"></span></div>
+              <div class="progress-track" id="learn-progress-track" role="progressbar" aria-label="Cards mastered" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="learn-progress-fill" style="width:0%"></div></div>
+            </div>
+            <div class="learn-score-row">
+              <div class="score-chip correct" id="lsc-correct">0 correct</div>
+              <div class="score-chip wrong" id="lsc-wrong">0 incorrect</div>
+              <div class="score-chip neutral" id="lsc-remain">0 remaining</div>
+            </div>
+          </div>
+          <div id="learn-card-wrap" class="learn-panel">
+            <div class="learn-question-meta"><span id="learn-step-label"></span><span id="learn-question-count"></span></div>
+            <div class="quiz-prompt-card">
+              <p class="quiz-prompt-label" id="learn-prompt-label"></p>
+              <p class="quiz-question" id="learn-question"></p>
+            </div>
+            <p id="learn-answer-label"></p>
+            <div class="quiz-options" id="learn-options"></div>
+            <div class="quiz-feedback hidden" id="learn-feedback" role="status" aria-live="polite"></div>
+            <div class="learn-card-actions">
+              <button class="btn-ghost" id="learn-skip-btn" onclick="LearnPage.answer(null)">I don't know</button>
+              <span class="learn-key-hint" id="learn-key-hint"></span>
+              <button class="btn-primary hidden" id="learn-next-btn" onclick="LearnPage.next()">Continue</button>
+            </div>
+          </div>
+          <div class="learn-panel hidden" id="learn-round-end">
+            <h2 id="learn-round-title">Round complete</h2><p id="learn-round-sub"></p>
+            <div class="learn-summary-actions"><button class="btn-outline" onclick="LearnPage.finish()">Finish session</button><button class="btn-primary" onclick="LearnPage.nextRound()">Next round</button></div>
+          </div>
+          <div class="learn-panel hidden" id="learn-result">
+            <h2 id="learn-result-title">Session complete</h2>
+            <p id="learn-result-sub"></p>
+            <div class="result-stats" id="learn-result-stats"></div>
+            <div id="learn-review-list"></div>
+            <div class="learn-summary-actions">
+              <button class="btn-outline hidden" id="learn-retry" onclick="LearnPage.retry()">Review missed cards</button>
+              <button class="btn-outline" onclick="LearnPage.restart()">New session</button>
+              <button class="btn-primary" onclick="LearnPage.leave()">Back to set</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -3221,6 +3399,7 @@ const App = {
     if (navEl) navEl.classList.add('active');
 
     this.currentPage = page;
+    document.getElementById('main').scrollTop = 0;
 
     // Init page
     switch (page) {
@@ -3612,141 +3791,252 @@ const FlashcardPage = {
    LEARN PAGE
    ============================================ */
 
+/* Learn: fixed rounds, two-step recall, and resumable per-set sessions. */
 const LearnPage = {
-  _queue:    [],
-  _index:    0,
-  _correct:  0,
-  _wrong:    0,
-  _answered: false,
-  _setId:    null,
-  _startMs:  0,
-  _allCards: [],
-
+  _setId: null, _allCards: [], state: null,
+  defaults: {direction:'term', mode:'mixed', scope:'all', forgiving:false},
+  el(id) { return document.getElementById(id); },
+  key(value) { return String(value ?? '').normalize('NFC').trim().toLowerCase().replace(/\s+/gu,' '); },
+  // Code, math, and commands are case / punctuation sensitive.
+  strict(value) { return /[=<>*\/\\|;{}()[\]`$#]|^\s*(sudo|chmod|grep|ls|cd|rm|cp|mv|git|apt|python)\s/i.test(value); },
+  answerKey(value, strict=false) { return strict ? String(value).normalize('NFC').trim() : this.key(value); },
+  get card() { return this.cardsById.get(this.state.queue[this.state.index]); },
+  storageKey() { return 'quizly_learn_session_' + this._setId; },
+  fingerprint(set) {
+    // A content fingerprint also detects edits made within the same timestamp.
+    const text=JSON.stringify([set.title,set.subject,set.description,set.cards.map(c=>[c.id,c.term,c.definition])]);
+    let hash=2166136261;
+    for(let i=0;i<text.length;i++) hash=Math.imul(hash^text.charCodeAt(i),16777619);
+    return set.updatedAt+':'+text.length+':'+(hash>>>0).toString(16);
+  },
+  read() {
+    try {
+      const s = JSON.parse(localStorage.getItem(this.storageKey()) || 'null');
+      if (!s || s.version !== 1 || s.revision !== this.revision || !s.ids?.length || !s.ids.every(id=>this.cardsById.has(id)) || !s.queue?.length || !s.queue.every(id=>s.ids.includes(id)) || !s.config || !s.stage || !Array.isArray(s.missed) || !['question','round'].includes(s.phase) || s.index<0 || s.index>=s.queue.length) return null;
+      return s;
+    } catch { return null; }
+  },
+  persist() {
+    if (!this.state || this.state.phase==='done') return;
+    try { localStorage.setItem(this.storageKey(), JSON.stringify(this.state)); }
+    catch { if (!this._warned) { this._warned=true; Toast.show('Learn progress could not be saved locally.'); } }
+  },
+  clear() { try { localStorage.removeItem(this.storageKey()); } catch {} },
   init() {
-    const setId = App.activeSetId;
-    if (!setId) { App.navigate('sets'); return; }
-    const set = DB.Sets.get(setId);
-    if (!set || set.cards.length === 0) { App.navigate('sets'); return; }
-
-    this._setId    = setId;
-    this._allCards = set.cards;
-    this._startMs  = Date.now();
-
-    document.getElementById('learn-title').textContent = set.title;
-    document.getElementById('learn-sub').textContent   = set.subject;
-
-    document.getElementById('learn-result').classList.add('hidden');
-    document.getElementById('learn-card-wrap').classList.remove('hidden');
-
-    DB.Meta.recordStudyDay();
-    this.restart();
+    this.set=DB.Sets.get(App.activeSetId);
+    if (!this.set?.cards.length) { Studio.reviewOnly=false; App.navigate('sets'); return; }
+    this._setId=this.set.id;
+    this._allCards=this.set.cards;
+    this.revision=this.fingerprint(this.set);
+    this.cardsById=new Map(this._allCards.map(c=>[c.id,c]));
+    this._warned=false;
+    this.el('learn-title').textContent=this.set.title;
+    this.el('learn-sub').textContent=this.set.subject;
+    const review=!!Studio.reviewOnly; Studio.reviewOnly=false;
+    this.state=this.read();
+    if (this.state) { this.showSession(); this.state.phase==='round'?this.renderRound():this.renderQuestion(); Toast.show('Resumed your saved Learn session.'); return; }
+    this.clear();
+    let pref={...this.defaults};
+    try { pref={...pref,...JSON.parse(localStorage.getItem('quizly_learn_preferences')||'{}')}; } catch {}
+    this.showSetup({...pref,scope:review?'due':'all'});
   },
-
-  restart() {
-    // Prioritise cards that have been wrong more, then unseen
-    const p = DB.Progress.forSet(this._setId);
-    this._queue = Utils.shuffle(this._allCards).map(c => {
-      const stat = p.cards?.[c.id];
-      const weight = stat ? (stat.incorrect - stat.correct) : 0;
-      return { card: c, weight };
-    }).sort((a, b) => b.weight - a.weight).map(x => x.card);
-
-    this._index    = 0;
-    this._correct  = 0;
-    this._wrong    = 0;
-    this._answered = false;
-    this._startMs  = Date.now();
-
-    document.getElementById('learn-result').classList.add('hidden');
-    document.getElementById('learn-card-wrap').classList.remove('hidden');
-
-    this._render();
+  cardsFor(scope) {
+    if (scope==='due') return Studio.due(this.set);
+    if (scope==='starred') { const stars=Studio.stars(); return this._allCards.filter(c=>stars[c.id]); }
+    return this._allCards;
   },
-
-  _render() {
-    const card    = this._queue[this._index];
-    const total   = this._queue.length;
-    const remain  = total - this._index;
-    const pct     = Math.round((this._index / total) * 100);
-
-    document.getElementById('learn-progress-fill').style.width  = pct + '%';
-    document.getElementById('learn-progress-text').textContent  = this._index + ' / ' + total;
-    document.getElementById('lsc-correct').textContent  = this._correct + ' correct';
-    document.getElementById('lsc-wrong').textContent    = this._wrong + ' incorrect';
-    document.getElementById('lsc-remain').textContent   = remain + ' remaining';
-
-    document.getElementById('learn-question').textContent = card.definition;
-    document.getElementById('learn-feedback').className   = 'quiz-feedback hidden';
-    document.getElementById('learn-next-btn').classList.add('hidden');
-    this._answered = false;
-
-    const options = Utils.buildOptions(this._allCards, card, 'term', Math.min(4, this._allCards.length));
-    const container = document.getElementById('learn-options');
-    container.innerHTML = '';
-    const keys = ['A', 'B', 'C', 'D'];
-    options.forEach((opt, i) => {
-      const btn = document.createElement('button');
-      btn.className = 'quiz-option';
-      btn.innerHTML = `<span class="opt-key">${keys[i]}</span>${_esc(opt)}`;
-      btn.addEventListener('click', () => this._select(opt, card.term));
-      container.appendChild(btn);
+  showSetup(config=this.defaults) {
+    this.el('learn-setup').classList.remove('hidden');
+    this.el('learn-session').classList.add('hidden');
+    this.el('learn-settings').classList.add('hidden');
+    this.el('learn-finish-early').classList.add('hidden');
+    this.el('learn-back').textContent='← Back to set';
+    for (const key of ['direction','mode','scope']) this.el('learn-'+key).value=config[key];
+    this.el('learn-forgiving').checked=!!config.forgiving;
+    this.el('learn-scope').onchange=()=>this.updateScope();
+    this.updateScope();
+  },
+  updateScope() {
+    const n=this.cardsFor(this.el('learn-scope').value).length;
+    this.el('learn-scope-count').textContent=n ? n+' '+(n===1?'card':'cards')+' in this session' : 'No cards in this selection. Choose another scope.';
+    this.el('learn-start').disabled=!n;
+  },
+  configure() {
+    if (this.state && this.state.phase!=='done' && !confirm('Start a new session with different settings? Your recorded answers will be kept, but this session will be replaced.')) return;
+    const config=this.state?.config || this.defaults;
+    this.state=null; this.clear(); this.showSetup(config);
+  },
+  start(ids=null, config=null) {
+    config=config||{direction:this.el('learn-direction').value,mode:this.el('learn-mode').value,scope:this.el('learn-scope').value,forgiving:this.el('learn-forgiving').checked};
+    const selected=ids ? this._allCards.filter(c=>ids.includes(c.id)) : this.cardsFor(config.scope);
+    if (!selected.length) return Toast.show('No cards available for this session.');
+    const progress=DB.Progress.forSet(this._setId).cards||{};
+    const ordered=Utils.shuffle(selected).sort((a,b)=>((progress[b.id]?.incorrect||0)-(progress[b.id]?.correct||0))-((progress[a.id]?.incorrect||0)-(progress[a.id]?.correct||0)));
+    const cardIds=ordered.map(c=>c.id);
+    try { localStorage.setItem('quizly_learn_preferences',JSON.stringify(config)); } catch {}
+    this.state={version:1,revision:this.revision,config,ids:cardIds,queue:cardIds.slice(),index:0,stage:Object.fromEntries(cardIds.map(id=>[id,0])),round:1,correct:0,wrong:0,missed:[],phase:'question',feedback:null,question:null,elapsed:0};
+    this.showSession(); this.renderQuestion();
+  },
+  showSession() {
+    this.el('learn-setup').classList.add('hidden'); this.el('learn-session').classList.remove('hidden'); this.el('learn-settings').classList.remove('hidden');
+    this.el('learn-finish-early').classList.remove('hidden'); this.el('learn-back').textContent='← Save & exit';
+  },
+  showOnly(id) {
+    for (const name of ['learn-card-wrap','learn-round-end','learn-result']) this.el(name).classList.toggle('hidden',name!==id);
+  },
+  get mastered() { return this.state.ids.filter(id=>this.state.stage[id]===2).length; },
+  updateProgress() {
+    const s=this.state, mastered=this.mastered, total=s.ids.length, pct=Utils.pct(mastered,total);
+    this.el('learn-progress-text').textContent=mastered+' / '+total+' mastered';
+    this.el('learn-round-label').textContent='Round '+s.round;
+    this.el('learn-progress-fill').style.width=pct+'%';
+    this.el('learn-progress-track').setAttribute('aria-valuenow',pct);
+    this.el('lsc-correct').textContent=s.correct+' correct';
+    this.el('lsc-wrong').textContent=s.wrong+' incorrect';
+    this.el('lsc-remain').textContent=(total-mastered)+' left to master';
+  },
+  makeQuestion() {
+    const s=this.state,c=this.card,field=s.config.direction,promptField=field==='term'?'definition':'term',prompt=c[promptField],answer=c[field];
+    const strict=this.strict(prompt)||this.strict(answer);
+    const key=x=>this.answerKey(x,strict);
+    const valid=[...new Map(this._allCards.filter(x=>key(x[promptField])===key(prompt)).map(x=>[key(x[field]),x[field]])).values()];
+    let type=s.config.mode==='written'||(s.config.mode==='mixed'&&s.stage[c.id]===1)?'written':'choice';
+    // Never offer two valid answers as distractors; identical prompts can have several valid answers.
+    const validKeys=new Set(valid.map(key));
+    const pool=[...new Map(this._allCards.filter(x=>!validKeys.has(key(x[field]))).map(x=>[key(x[field]),x[field]])).values()];
+    if (!pool.length) type='written';
+    return {type,prompt,answer,valid,strict,options:type==='choice'?Utils.shuffle([answer,...Utils.shuffle(pool).slice(0,3)]):[]};
+  },
+  renderQuestion() {
+    const s=this.state;
+    s.question ||= this.makeQuestion();
+    const q=s.question;
+    this.showOnly('learn-card-wrap'); this.el('learn-finish-early').classList.remove('hidden'); this.updateProgress();
+    this.el('learn-step-label').textContent=q.type==='choice'?'Multiple choice':'Written recall';
+    this.el('learn-question-count').textContent='Question '+(s.index+1)+' of '+s.queue.length;
+    this.el('learn-prompt-label').textContent=s.config.direction==='term'?'Definition':'Term';
+    this.el('learn-question').textContent=q.prompt;
+    this.el('learn-answer-label').textContent=q.type==='choice'?'Choose the matching '+s.config.direction+'.':'Write the matching '+s.config.direction+'.';
+    const box=this.el('learn-options'); box.replaceChildren(); box.classList.toggle('learn-choice-grid',q.type==='choice');
+    if (q.type==='choice') q.options.forEach((v,i)=>{
+      const b=document.createElement('button'); b.type='button'; b.className='quiz-option'; b.dataset.answer=v;
+      const k=document.createElement('span'); k.className='opt-key'; k.textContent=i+1;
+      const t=document.createElement('span'); t.className='learn-option-text'; t.textContent=v; b.append(k,t);
+      b.onclick=()=>this.answer(v); box.append(b);
     });
-  },
-
-  _select(chosen, correct) {
-    if (this._answered) return;
-    this._answered = true;
-    const isCorrect = chosen === correct;
-    if (isCorrect) this._correct++; else this._wrong++;
-    DB.Progress.recordCard(this._setId, this._queue[this._index].id, isCorrect);
-
-    // Style options
-    document.querySelectorAll('#learn-options .quiz-option').forEach(btn => {
-      btn.classList.add('disabled');
-      const text = btn.textContent.slice(1); // strip key letter
-      if (text === correct)      btn.classList.add('correct');
-      else if (text === chosen)  btn.classList.add('wrong');
-    });
-
-    const fb = document.getElementById('learn-feedback');
-    fb.className = 'quiz-feedback ' + (isCorrect ? 'correct' : 'wrong');
-    fb.textContent = isCorrect
-      ? 'Correct!'
-      : 'The correct answer was: ' + correct;
-
-    document.getElementById('learn-next-btn').classList.remove('hidden');
-  },
-
-  next() {
-    this._index++;
-    if (this._index >= this._queue.length) {
-      this._finish();
-    } else {
-      this._render();
+    else {
+      const form=document.createElement('form'); form.className='learn-answer-form';
+      form.innerHTML='<textarea id="learn-written" class="form-input" rows="2" placeholder="Type your answer…" aria-label="Your answer" required></textarea><button class="btn-primary" type="submit">Check answer</button>';
+      form.onsubmit=e=>{e.preventDefault(); const v=form.querySelector('textarea').value; if(v.trim()) this.answer(v);};
+      form.querySelector('textarea').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit();}};
+      box.append(form);
     }
+    this.el('learn-key-hint').textContent=q.type==='choice'?'1–'+q.options.length+' to select':'Enter to check · Shift + Enter for a new line';
+    if(s.feedback) this.renderFeedback(false);
+    else {
+      this.el('learn-feedback').className='quiz-feedback hidden';
+      this.el('learn-next-btn').classList.add('hidden');
+      this.el('learn-skip-btn').classList.remove('hidden');
+      this._questionStart=Date.now();
+      if(q.type==='written') this.el('learn-written').focus({preventScroll:true});
+    }
+    this.persist();
   },
-
-  _finish() {
-    const dur = Date.now() - this._startMs;
-    const pct = Utils.pct(this._correct, this._queue.length);
-    DB.Progress.recordSession(this._setId, this._correct, this._queue.length);
-    DB.Sessions.log(this._setId, 'learn', this._correct, this._queue.length, dur);
-
-    document.getElementById('learn-card-wrap').classList.add('hidden');
-    document.getElementById('learn-result').classList.remove('hidden');
-    document.getElementById('learn-result-sub').textContent =
-      pct + '% — ' + Utils.grade(pct) + ' — ' + Utils.formatDuration(dur);
-
-    const stats = document.getElementById('learn-result-stats');
-    stats.innerHTML = `
-      <div class="result-stat-card correct">
-        <span class="result-stat-val">${this._correct}</span>Correct
-      </div>
-      <div class="result-stat-card wrong">
-        <span class="result-stat-val">${this._wrong}</span>Incorrect
-      </div>
-    `;
+  answer(value) {
+    const s=this.state;
+    if(!s || s.phase!=='question' || s.feedback) return;
+    if(value!==null && !String(value).trim()) return;
+    const q=s.question,c=this.card,key=x=>this.answerKey(x,q.strict);
+    const exact=value!==null&&q.valid.some(a=>key(a)===key(value));
+    const close=!exact&&value!==null&&q.type==='written'&&s.config.forgiving&&!q.strict&&q.valid.some(a=>Utils.checkTyped(value,a)!=='wrong');
+    const ok=exact||close;
+    if(ok) {
+      s.correct++;
+      s.stage[c.id]=(q.type==='choice'&&s.config.mode==='mixed')?1:2;
+    } else {
+      s.wrong++;
+      if(!s.missed.includes(c.id)) s.missed.push(c.id);
+    }
+    s.elapsed+=Math.max(0,Date.now()-(this._questionStart||Date.now()));
+    // Retain established history, but do not move a card's review date forward on the
+    // preliminary recognition step; only completed recall earns the next interval.
+    const prev=DB.Progress.forSet(this._setId).cards?.[c.id];
+    DB.Progress.recordCard(this._setId,c.id,ok);
+    if(ok&&s.stage[c.id]!==2) {
+      const p=DB.Progress.forSet(this._setId),stat=p.cards[c.id];
+      stat.interval=prev?.interval||0; stat.nextReview=prev?.nextReview||new Date().toISOString();
+      DB.Progress._save(this._setId,p);
+    }
+    DB.Meta.recordStudyDay(); App._updateStreak();
+    s.feedback={value,ok,close};
+    this.persist(); this.updateProgress(); this.renderFeedback(true);
   },
+  renderFeedback(focus) {
+    const s=this.state,q=s.question,f=s.feedback,key=x=>this.answerKey(x,q.strict);
+    this.el('learn-options').querySelectorAll('button').forEach(b=>{
+      b.disabled=true;
+      if(b.classList.contains('quiz-option')) {
+        const isRight=q.valid.some(a=>key(a)===key(b.dataset.answer));
+        b.classList.add('disabled');
+        if(isRight) b.classList.add('correct'); else if(f.value===b.dataset.answer) b.classList.add('wrong');
+      }
+    });
+    const written=this.el('learn-written'); if(written) { written.value=f.value??''; written.disabled=true; }
+    const fb=this.el('learn-feedback'); fb.className='quiz-feedback '+(f.ok?'correct':'wrong');
+    fb.replaceChildren();
+    const title=document.createElement('strong'); title.textContent=f.ok?(f.close?'Accepted — close match':'Correct!'):(f.value===null?'Keep practicing':'Not quite');
+    const detail=document.createElement('div');
+    detail.textContent=f.ok&&!f.close?(s.stage[this.card.id]===2?'Mastered for this session.':'Great — written recall is next.'):'Correct answer: '+q.answer;
+    fb.append(title,detail);
+    if(q.valid.length>1) { const alt=document.createElement('div'); alt.textContent='Also accepted: '+q.valid.filter(a=>key(a)!==key(q.answer)).join(' · '); fb.append(alt); }
+    if(!f.ok) { const again=document.createElement('div'); again.textContent='This card will return next round.'; fb.append(again); }
+    this.el('learn-skip-btn').classList.add('hidden');
+    this.el('learn-key-hint').textContent='Enter to continue';
+    const next=this.el('learn-next-btn'); next.textContent=s.index===s.queue.length-1?'See round results':'Continue'; next.classList.remove('hidden');
+    if(focus) next.focus({preventScroll:true});
+  },
+  next() {
+    const s=this.state;
+    if(!s||s.phase!=='question'||!s.feedback) return;
+    if(s.index+1<s.queue.length) { s.index++; s.feedback=null; s.question=null; this.renderQuestion(); }
+    else if(this.mastered===s.ids.length) this.finish();
+    else { s.phase='round'; this.persist(); this.renderRound(); }
+  },
+  renderRound() {
+    this.showOnly('learn-round-end'); this.el('learn-finish-early').classList.add('hidden'); this.updateProgress();
+    this.el('learn-round-title').textContent='Round '+this.state.round+' complete';
+    this.el('learn-round-sub').textContent=(this.state.ids.length-this.mastered)+' cards still need practice. Continue when ready, or finish for now.';
+  },
+  nextRound() {
+    const s=this.state;
+    if(s.phase!=='round') return;
+    s.queue=Utils.shuffle(s.ids.filter(id=>s.stage[id]!==2)); s.index=0; s.round++; s.feedback=null; s.question=null; s.phase='question'; this.renderQuestion();
+  },
+  finish() {
+    const s=this.state;
+    if(!s||s.phase==='done') return;
+    const total=s.correct+s.wrong;
+    s.phase='done';
+    if(total) { DB.Progress.recordSession(this._setId,s.correct,total); DB.Sessions.log(this._setId,'learn',s.correct,total,s.elapsed); }
+    this.clear(); this.showOnly('learn-result'); this.updateProgress();
+    this.el('learn-finish-early').classList.add('hidden'); this.el('learn-back').textContent='← Back to set';
+    this.el('learn-result-title').textContent=this.mastered===s.ids.length?'You mastered the session!':'Session finished';
+    this.el('learn-result-sub').textContent=Utils.pct(s.correct,total)+'% answer accuracy · '+Utils.formatDuration(s.elapsed)+' active practice';
+    this.el('learn-result-stats').innerHTML='<div class="result-stat-card correct"><span class="result-stat-val">'+this.mastered+'/'+s.ids.length+'</span>Mastered</div><div class="result-stat-card"><span class="result-stat-val">'+s.correct+'</span>Correct answers</div><div class="result-stat-card"><span class="result-stat-val">'+s.wrong+'</span>Missed answers</div>';
+    const list=this.el('learn-review-list'); list.replaceChildren();
+    const review=s.ids.filter(id=>s.missed.includes(id)||s.stage[id]!==2);
+    if(review.length) {
+      const head=document.createElement('h3');head.textContent='Cards to revisit'; list.append(head);
+      const items=document.createElement('div'); items.className='learn-review-items';
+      review.forEach(id=>{const c=this.cardsById.get(id),r=document.createElement('div');r.className='learn-review-row';const a=document.createElement('strong'),b=document.createElement('span');a.textContent=c.term;b.textContent=c.definition;r.append(a,b);items.append(r);});list.append(items);
+    }
+    this.el('learn-retry').classList.toggle('hidden',!review.length);
+    this.el('learn-retry').textContent='Review '+review.length+' '+(review.length===1?'card':'cards');
+  },
+  finishEarly() { if(this.state?.phase!=='done'&&confirm('Finish this session now? Answer history will be saved, and unmastered cards will appear in the review list.'))this.finish(); },
+  retry() { const s=this.state; this.start(s.ids.filter(id=>s.missed.includes(id)||s.stage[id]!==2),s.config); },
+  restart() { this.configure(); },
+  leave() { this.persist(); Studio.open(this._setId); }
 };
 
 /* ============================================
@@ -5357,15 +5647,16 @@ const CreatePage = {
     row.innerHTML = `
       <div class="card-row-header">
         <span class="card-row-num">Card ${n}</span>
-        <button class="card-row-remove" title="Remove card" onclick="CreatePage.removeRow(this)">
+        <button class="card-row-remove" type="button" title="Remove card" aria-label="Remove card" onclick="CreatePage.removeRow(this)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
       <div class="card-inputs">
-        <textarea class="card-textarea" placeholder="Term" data-field="term">${card ? _esc(card.term) : ''}</textarea>
-        <textarea class="card-textarea" placeholder="Definition" data-field="def">${card ? _esc(card.definition) : ''}</textarea>
+        <label class="editor-field"><span>Term</span><textarea class="card-textarea" placeholder="Enter term" data-field="term">${card ? _esc(card.term) : ''}</textarea></label>
+        <label class="editor-field"><span>Definition</span><textarea class="card-textarea" placeholder="Enter definition" data-field="def">${card ? _esc(card.definition) : ''}</textarea></label>
       </div>
     `;
+    const flags=document.createElement('div'); flags.className='editor-row-flags hidden'; flags.id='editor-flags-'+Date.now()+'-'+Math.random().toString(36).slice(2); row.append(flags);
     if (card?.id) row.dataset.cardId = card.id;
     document.getElementById('card-rows').appendChild(row);
     this._updateCount();
@@ -5417,15 +5708,22 @@ const CreatePage = {
     const cards   = this._collectCards();
 
     if (!title) { Toast.show('Please enter a title.', 'error'); return; }
+    const audit = EditorAudit.scan();
+    if (audit.incomplete.length) {
+      Toast.show('Complete or remove unfinished cards before saving.', 'error');
+      EditorAudit.jump(audit.incomplete[0]); return;
+    }
     const valid = cards.filter(c => c.term && c.definition);
     if (valid.length === 0) {
       Toast.show('Add at least one complete card (term and definition).', 'error');
       return;
     }
 
+    if (audit.exactRemove.length && !confirm('This set contains '+audit.exactRemove.length+' repeated identical card(s). Save with duplicates? Cancel to review or remove them.')) return;
     const editId = document.getElementById('edit-set-id').value;
     let set;
     if (editId) {
+      if (!DB.Sets.get(editId)) { Toast.show('The original set no longer exists. Restore it or create a new set.', 'error'); return; }
       set = DB.Sets.update(editId, title, subject, desc, valid);
       Toast.show('Set updated.', 'success');
     } else {
@@ -5434,7 +5732,7 @@ const CreatePage = {
     }
 
     App.activeSetId = set.id;
-    App.navigate('flashcards');
+    Studio.open(set.id);
   },
 
   cancel() {
@@ -5786,8 +6084,9 @@ const ImportModal = {
     }
 
     status.className = 'import-status ' + (skipped ? 'warn' : 'ok');
+    const seenPairs=new Set(); let repeated=0; for(const c of cards){const key=EditorAudit.pair(EditorAudit.exact(c.term),EditorAudit.exact(c.definition)); if(seenPairs.has(key))repeated++;seenPairs.add(key)}
     status.textContent = cards.length + (cards.length === 1 ? ' card' : ' cards') + ' found' +
-      (skipped ? ' — ' + skipped + ' row' + (skipped === 1 ? '' : 's') + ' skipped (missing term or definition)' : '');
+      (skipped ? ' — ' + skipped + ' row' + (skipped === 1 ? '' : 's') + ' skipped (missing term or definition)' : '') + (repeated ? ' · '+repeated+' repeated identical '+(repeated===1?'pair':'pairs')+'; review after import' : '');
 
     const SHOW = 5;
     cards.slice(0, SHOW).forEach(c => {
@@ -5845,6 +6144,7 @@ const ImportModal = {
     if (!titleEl.value.trim() && this._fileBase) titleEl.value = this._fileBase.slice(0, 80);
 
     const n = this._cards.length;
+    EditorAudit.scan(); Polish.saveDraft();
     Modal.close('modal-import');
     Toast.show('Imported ' + n + (n === 1 ? ' card' : ' cards') + '. Review them, then save the set.', 'success', 3200);
     rowsEl.lastElementChild?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -5932,7 +6232,7 @@ const Studio = {
  theme(){const dark=document.documentElement.dataset.theme!=='dark';document.documentElement.dataset.theme=dark?'dark':'light';localStorage.setItem('quizly_theme',dark?'dark':'light');},
  open(id){this.index=0;this.flipped=false;App.navigate('detail',id);},
  move(n){const s=DB.Sets.get(App.activeSetId);this.index=(this.index+n+s.cards.length)%s.cards.length;this.flipped=false;this.detail();},
- detail(){const s=DB.Sets.get(App.activeSetId);if(!s){App.navigate('sets');return}const c=s.cards[this.index], stars=this.stars();document.getElementById('detail-content').innerHTML=`<button class="btn-ghost" onclick="App.navigate('sets')">← Your library</button><div class="page-header"><div><p class="eyebrow">${_esc(s.subject)} / STUDY SET</p><h1 class="page-title">${_esc(s.title)}</h1><p class="page-sub">${s.cards.length} terms · ${DB.Progress.masteryForSet(s.id)}% mastered</p></div><button class="btn-outline" onclick="CreatePage.editSet(App.activeSetId)">Edit set</button></div><div class="mode-grid">${[['Flashcards','flashcards','▤'],['Learn','learn','◈'],['Test','quiz','✓'],['Match','match','▦'],['Lesson','lesson','☆'],['Write','write','✎']].map(([t,m,i])=>`<button onclick="App.studySet(App.activeSetId,'${m}')"><b>${i}</b>${t}</button>`).join('')}</div>${c?`<div class="preview-card"><button class="star-button" aria-label="Star card" onclick="Studio.toggleStar('${c.id}')">${stars[c.id]?'★':'☆'}</button><button class="preview-face" onclick="Studio.flipped=!Studio.flipped;Studio.detail()"><small>${this.flipped?'DEFINITION':'TERM'}</small><strong>${_esc(this.flipped?c.definition:c.term)}</strong><small>Click to flip</small></button></div><div class="preview-nav"><button class="btn-outline" onclick="Studio.move(-1)">←</button><b>${this.index+1} / ${s.cards.length}</b><button class="btn-outline" onclick="Studio.move(1)">→</button></div>`:''}<h2 class="section-title">Terms in this set (${s.cards.length})</h2>${s.cards.map(c=>`<div class="term-row"><b>${_esc(c.term)}</b><span>${_esc(c.definition)}</span><button class="star-button" onclick="Studio.toggleStar('${c.id}')">${stars[c.id]?'★':'☆'}</button></div>`).join('')}`;},
+ detail(){const s=DB.Sets.get(App.activeSetId);if(!s){App.navigate('sets');return}this.index=Math.max(0,Math.min(this.index,s.cards.length-1));const c=s.cards[this.index], stars=this.stars();document.getElementById('detail-content').innerHTML=`<button class="btn-ghost" onclick="App.navigate('sets')">← Your library</button><div class="page-header"><div><p class="eyebrow">${_esc(s.subject)} / STUDY SET</p><h1 class="page-title">${_esc(s.title)}</h1><p class="page-sub">${s.cards.length} terms · ${DB.Progress.masteryForSet(s.id)}% mastered</p></div><button class="btn-outline" onclick="CreatePage.editSet(App.activeSetId)">Edit set</button></div><div class="mode-grid">${[['Flashcards','flashcards','▤'],['Learn','learn','◈'],['Test','quiz','✓'],['Match','match','▦'],['Lesson','lesson','☆'],['Write','write','✎']].map(([t,m,i])=>`<button onclick="App.studySet(App.activeSetId,'${m}')"><b>${i}</b>${t}</button>`).join('')}</div>${c?`<div class="preview-card"><button class="star-button" aria-label="Star card" onclick="Studio.toggleStar('${c.id}')">${stars[c.id]?'★':'☆'}</button><button class="preview-face" onclick="Studio.flipped=!Studio.flipped;Studio.detail()"><small>${this.flipped?'DEFINITION':'TERM'}</small><strong>${_esc(this.flipped?c.definition:c.term)}</strong><small>Click to flip</small></button></div><div class="preview-nav"><button class="btn-outline" onclick="Studio.move(-1)">←</button><b>${this.index+1} / ${s.cards.length}</b><button class="btn-outline" onclick="Studio.move(1)">→</button></div>`:''}<h2 class="section-title">Terms in this set (${s.cards.length})</h2>${s.cards.map(c=>`<div class="term-row"><b>${_esc(c.term)}</b><span>${_esc(c.definition)}</span><button class="star-button" onclick="Studio.toggleStar('${c.id}')">${stars[c.id]?'★':'☆'}</button></div>`).join('')}`;},
  home(){const sets=DB.Sets.list(), meta=DB.Meta.get(), due=sets.reduce((n,s)=>n+this.due(s).length,0), mastered=sets.reduce((n,s)=>n+s.cards.filter(c=>DB.Progress.forSet(s.id).cards?.[c.id]?.mastered).length,0);document.getElementById('studio-stats').innerHTML=[['Day streak',meta.streak||0,'↗'],['Mastered terms',mastered,'✓'],['Due for review',due,'◷']].map(([t,v,i])=>`<div class="studio-stat"><span>${i} &nbsp; ${t}</span><strong>${v}</strong></div>`).join('');document.getElementById('studio-folders').innerHTML=[...new Set(sets.map(s=>s.subject))].map(t=>`<button class="folder-tile" data-subject="${_esc(t)}"><b>▰</b><strong>${_esc(t)}</strong><small>${sets.filter(s=>s.subject===t).length} study sets</small></button>`).join('');document.querySelectorAll('.folder-tile').forEach(b=>b.onclick=()=>{App.navigate('sets');document.getElementById('sets-search').value=b.dataset.subject;SetsPage.filterSets(b.dataset.subject)});document.getElementById('review-caption').textContent=due?`${due} terms ready to review`:'You’re all caught up';},
  review(){const s=DB.Sets.list().find(s=>this.due(s).length);if(s){this.reviewOnly=true;App.studySet(s.id,'learn')}else Toast.show('No reviews due.');}
 };
@@ -5940,9 +6240,6 @@ const oldNavigate=App.navigate;App.navigate=function(page,id){oldNavigate.call(t
 const oldHome=HomePage.init;HomePage.init=function(){oldHome.call(this);Studio.home();};
 for(const [obj,key] of [[HomePage,'_renderSetCard'],[SetsPage,'_card']]){const old=obj[key];obj[key]=function(s){const el=old.call(this,s);el.querySelector('.study-btn').onclick=()=>Studio.open(s.id);el.querySelector('.set-card-title').onclick=()=>Studio.open(s.id);return el;};}
 const oldRecord=DB.Progress.recordCard;DB.Progress.recordCard=function(s,id,correct){oldRecord.call(this,s,id,correct);const p=this.forSet(s),c=p.cards[id];c.interval=correct?Math.min(30,c.interval?c.interval*2:1):0;c.nextReview=new Date(Date.now()+c.interval*86400000).toISOString();this._save(s,p);};
-const oldRestart=LearnPage.restart;LearnPage.restart=function(){this.stages={};oldRestart.call(this);if(Studio.reviewOnly){this._queue=Studio.due(DB.Sets.get(this._setId));Studio.reviewOnly=false;if(this._queue.length)this._render();}};
-const oldRender=LearnPage._render;LearnPage._render=function(){oldRender.call(this);const c=this._queue[this._index];if(this.stages[c.id]){const box=document.getElementById('learn-options');box.innerHTML='';const form=document.createElement('form');form.innerHTML='<input class="search-input" placeholder="Type your answer" aria-label="Your answer" required><button class="btn-primary" type="submit">Check answer</button>';form.onsubmit=e=>{e.preventDefault();this._select(form.querySelector('input').value,c.term);form.querySelector('input').disabled=true;form.querySelector('button').disabled=true;};box.append(form);}};
-const oldSelect=LearnPage._select;LearnPage._select=function(chosen,correct){if(this._answered)return;const c=this._queue[this._index],written=!!this.stages[c.id],ok=written?Utils.checkTyped(chosen,correct)!=='wrong':chosen===correct;oldSelect.call(this,ok?correct:chosen,correct);if(!ok||!written){if(ok)this.stages[c.id]=1;this._queue.splice(Math.min(this._queue.length,this._index+3),0,c);}};
 document.documentElement.dataset.theme=localStorage.getItem('quizly_theme')||'light';
 
 </script>
@@ -5971,16 +6268,109 @@ const AdvancedTest={
 };
 if('serviceWorker' in navigator && /^https?:$/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(console.warn);
 </script><script>
+/* Live editor audit. Exact duplicate pairs are the only bulk-removable category. */
+const EditorAudit = {
+  timer:null, result:null, checkLibrary:false,
+  el(id){return document.getElementById(id)},
+  rows(){return [...document.querySelectorAll('#card-rows .card-row')]},
+  exact(v){return String(v??'').normalize('NFC').trim().replace(/\r\n?/g,'\n')},
+  loose(v){return this.exact(v).toLowerCase().replace(/\s+/gu,' ')},
+  pair(a,b){return JSON.stringify([a,b])},
+  schedule(){clearTimeout(this.timer);this.timer=setTimeout(()=>{if(App.currentPage==='create')this.scan()},100)},
+  install(){
+    const bar=this.el('v4-editor');
+    bar.className='editor-tools';
+    bar.innerHTML='<div class="editor-tools-main"><div><strong>Card review</strong><p id="editor-audit-status" role="status">Checking cards…</p></div><button class="btn-outline" id="editor-review-btn" type="button">Review flags</button></div><div class="editor-tools-secondary"><label><input type="checkbox" id="editor-library-check"> Compare with other sets</label><button class="btn-ghost" id="editor-restore" type="button">Restore draft</button><span id="v4-draft-status" role="status">Draft autosave enabled</span></div><div class="editor-audit-panel hidden" id="editor-audit-panel"><div id="editor-audit-list"></div><button class="btn-outline hidden" type="button" id="editor-remove-exact">Remove repeated identical pairs</button></div>';
+    this.el('editor-library-check').checked=this.checkLibrary;
+    this.el('editor-library-check').onchange=e=>{this.checkLibrary=e.target.checked;this.scan()};
+    this.el('editor-review-btn').onclick=()=>{const p=this.el('editor-audit-panel');p.classList.toggle('hidden');this.el('editor-review-btn').textContent=p.classList.contains('hidden')?'Review flags':'Hide review';this.el('editor-review-btn').setAttribute('aria-expanded',!p.classList.contains('hidden'))};
+    this.el('editor-review-btn').setAttribute('aria-controls','editor-audit-panel');this.el('editor-review-btn').setAttribute('aria-expanded','false');
+    this.el('editor-restore').onclick=()=>Polish.restoreDraft();
+    this.el('editor-remove-exact').onclick=()=>this.removeExact();
+    this.scan();
+  },
+  analyze(){
+    const items=this.rows().map((row,index)=>{const a=row.querySelector('[data-field=term]'),b=row.querySelector('[data-field=def]');const term=this.exact(a.value),def=this.exact(b.value);return{row,index:index+1,term,def,lt:this.loose(term),ld:this.loose(def),a,b,flags:[]}});
+    const complete=items.filter(x=>x.term&&x.def), incomplete=items.filter(x=>!!x.term!==!!x.def);
+    const groups=[], exactRemove=[];
+    const groupBy=(key)=>{const m=new Map();for(const x of complete){const k=key(x);if(!m.has(k))m.set(k,[]);m.get(k).push(x)}return[...m.values()].filter(g=>g.length>1)};
+    const add=(kind,title,group,detail='')=>{groups.push({kind,title,group,detail});const first=group.slice(0,7);for(const x of group)x.flags.push({kind,title,others:first.filter(y=>y!==x).slice(0,6).map(y=>y.index),otherCount:group.length-1,detail})};
+    for(const g of groupBy(x=>this.pair(x.term,x.def))){add('exact','Identical card',g);exactRemove.push(...g.slice(1))}
+    for(const g of groupBy(x=>this.pair(x.lt,x.ld))){
+      if(new Set(g.map(x=>this.pair(x.term,x.def))).size>1)add('possible','Case or spacing variation',g);
+    }
+    for(const g of groupBy(x=>x.lt)) if(new Set(g.map(x=>x.ld)).size>1)add('term','Same term, different definitions',g);
+    for(const g of groupBy(x=>x.ld)) if(new Set(g.map(x=>x.lt)).size>1)add('definition','Same definition, different terms',g);
+    if(this.checkLibrary){
+      const other=new Map();
+      for(const s of DB.Sets.list()){
+        if(s.id===CreatePage._editId)continue;
+        for(const c of s.cards){const k=this.pair(this.loose(c.term),this.loose(c.definition));if(!other.has(k))other.set(k,new Set());other.get(k).add(s.title)}
+      }
+      for(const x of complete){const hit=other.get(this.pair(x.lt,x.ld));if(hit){const detail=[...hit].slice(0,3).join(', ')+(hit.size>3?' and '+(hit.size-3)+' more':'');add('library','Similar pair in another set',[x],detail)}}
+    }
+    return {items,complete,incomplete,groups,exactRemove,flagged:items.filter(x=>x.flags.length)};
+  },
+  scan(){
+    const r=this.result=this.analyze();
+    const status=this.el('editor-audit-status'); if(!status)return r;
+    const n=r.flagged.length, exact=r.exactRemove.length, incomplete=r.incomplete.length, incompleteSet=new Set(r.incomplete);
+    status.textContent=[r.complete.length+' complete',exact?exact+' extra identical '+(exact===1?'pair':'pairs'):null,n?n+' flagged '+(n===1?'card':'cards'):'No duplicate flags',incomplete?incomplete+' incomplete':null].filter(Boolean).join(' · ');
+    this.el('card-count-label').textContent=r.complete.length+' complete / '+r.items.length+' rows';
+    const review=this.el('editor-review-btn'); review.disabled=!n&&!incomplete;
+    if(review.disabled){this.el('editor-audit-panel').classList.add('hidden');review.textContent='Review flags';review.setAttribute('aria-expanded','false')}
+    this.el('editor-remove-exact').classList.toggle('hidden',!exact);
+    for(const x of r.items){
+      const badge=x.row.querySelector('.editor-row-flags');
+      if(!badge)continue;
+      badge.replaceChildren();
+      x.row.classList.remove('v4-duplicate');
+      x.row.classList.toggle('editor-exact',x.flags.some(f=>f.kind==='exact'));
+      x.row.classList.toggle('editor-flagged',!!x.flags.length);
+      x.row.classList.toggle('editor-incomplete',incompleteSet.has(x));
+      const reasons=x.flags.map(f=>({kind:f.kind,text:f.title+(f.others.length?' · card'+(f.others.length>1?'s':'')+' '+f.others.slice(0,6).join(', ')+(f.otherCount>6?' +'+(f.otherCount-6)+' more':''):'')+(f.detail?' · '+f.detail:'')}));
+      if(incompleteSet.has(x))reasons.push({kind:'incomplete',text:'Missing '+(x.term?'definition':'term')});
+      for(const f of reasons){const span=document.createElement('span');span.className='editor-flag flag-'+f.kind;span.textContent=f.text;badge.append(span)}
+      badge.classList.toggle('hidden',!reasons.length);
+      for(const [field,input] of [['term',x.a],['definition',x.b]]){
+        input.setAttribute('aria-label','Card '+x.index+' '+field);
+        const invalid=incompleteSet.has(x)&&!input.value.trim();
+        input.setAttribute('aria-invalid',invalid?'true':'false');
+        if(reasons.length)input.setAttribute('aria-describedby',badge.id);else input.removeAttribute('aria-describedby');
+      }
+    }
+    const list=this.el('editor-audit-list'); list.replaceChildren();
+    if(!r.groups.length&&!incomplete){list.textContent='No duplicate or incomplete cards.';return r}
+    const note=document.createElement('p');note.className='editor-audit-note';note.textContent='Repeated terms and definitions may be intentional. Only identical pairs can be removed in bulk.';list.append(note);
+    const addGroup=(title,group,detail='')=>{
+      const row=document.createElement('div');row.className='editor-audit-group';
+      const label=document.createElement('div');const strong=document.createElement('strong');strong.textContent=title;const sub=document.createElement('small');sub.textContent=detail||('Cards '+group.slice(0,20).map(x=>x.index).join(', ')+(group.length>20?' +'+(group.length-20)+' more':''));label.append(strong,sub);
+      const b=document.createElement('button');b.className='btn-ghost';b.type='button';b.textContent='Go to card '+group[0].index;b.onclick=()=>this.jump(group[0]);row.append(label,b);list.append(row);
+    };
+    // Cap rendered group summaries; every individual row still has its complete flags.
+    r.groups.slice(0,100).forEach(g=>addGroup(g.title,g.group,g.detail?'Card '+g.group[0].index+' · '+g.detail:''));
+    if(r.groups.length>100){const p=document.createElement('p');p.textContent=(r.groups.length-100)+' additional groups are marked on their cards.';list.append(p)}
+    r.incomplete.slice(0,30).forEach(x=>addGroup('Incomplete card',[x]));
+    return r;
+  },
+  jump(item){item.row.scrollIntoView({block:'center',behavior:'smooth'});(item.term?item.b:item.a).focus({preventScroll:true})},
+  removeExact(){
+    const r=this.scan(),n=r.exactRemove.length;if(!n)return;
+    if(!confirm('Remove '+n+' additional identical '+(n===1?'card':'cards')+'? The first card in each group will be kept.'))return;
+    r.exactRemove.forEach(x=>x.row.remove());CreatePage.renumber();this.scan();Polish.saveDraft();Toast.show('Removed '+n+' repeated '+(n===1?'card':'cards')+'.','success');
+  }
+};
+
 /* V4 local-first polish; no changes to existing storage schema. */
 const Polish={
  get(k,d){return Advanced.read('v4_'+k,d)}, put(k,v){Advanced.save('v4_'+k,v)},
  recent(id){if(!id)return;this.put('recent',[id,...this.get('recent',[]).filter(x=>x!==id)].slice(0,100))},
  library(){const search=document.getElementById('sets-search');if(!search)return;let bar=document.getElementById('v4-library');if(!bar){bar=document.createElement('div');bar.id='v4-library';bar.className='v4-toolbar';search.parentElement.after(bar)}const folders=[...new Set(DB.Sets.list().map(s=>Advanced.read('folders',{})[s.id]?.path||s.subject))].sort();bar.innerHTML=`<label>Folder <select id="v4-folder"><option value="">All folders</option>${folders.map(f=>`<option>${_esc(f)}</option>`).join('')}</select></label><label>Sort <select id="v4-sort"><option value="recent">Recently studied</option><option value="title">Title A–Z</option><option value="due">Most due</option><option value="updated">Last edited</option></select></label><label><input type="checkbox" id="v4-starred"> Has starred terms</label>`;bar.querySelectorAll('select,input').forEach(x=>x.onchange=()=>SetsPage.filterSets(search.value));SetsPage.filterSets(search.value)},
  draft(){return {id:CreatePage._editId,title:document.getElementById('new-set-title').value,subject:document.getElementById('new-set-subject').value,desc:document.getElementById('new-set-desc').value,cards:CreatePage._collectCards()}},
- saveDraft(){if(App.currentPage!=='create')return;try{this.put('draft',this.draft());document.getElementById('v4-draft-status').textContent='Draft saved locally'}catch{Toast.show('Draft could not be saved.')}},
- editor(){let b=document.getElementById('v4-editor');if(!b){b=document.createElement('div');b.id='v4-editor';b.className='v4-toolbar';document.getElementById('card-rows').before(b)}b.innerHTML='<button class="btn-outline" onclick="Polish.restoreDraft()">Restore draft</button><button class="btn-outline" onclick="Polish.duplicates()">Find duplicates</button><span id="v4-draft-status" role="status">Draft autosave enabled</span>';},
- restoreDraft(){const d=this.get('draft',null);if(!d)return Toast.show('No saved draft.');if(d.id&&!DB.Sets.get(d.id))return Toast.show('Original set no longer exists.');if(!confirm('Replace the current editor contents with the saved draft?'))return;CreatePage._editId=d.id;document.getElementById('edit-set-id').value=d.id||'';document.getElementById('new-set-title').value=d.title;document.getElementById('new-set-subject').value=d.subject;document.getElementById('new-set-desc').value=d.desc;document.getElementById('card-rows').innerHTML='';d.cards.forEach(c=>CreatePage.addRow(c));if(!d.cards.length)CreatePage.addRow();CreatePage.renumber()},
- duplicates(){const seen=new Set();let n=0;document.querySelectorAll('#card-rows .card-row').forEach(r=>{const a=r.querySelector('[data-field=term]').value.trim(),b=r.querySelector('[data-field=def]').value.trim(),k=JSON.stringify([a,b]);const dup=!!a&&!!b&&seen.has(k);r.classList.toggle('v4-duplicate',dup);if(dup)n++;if(a&&b)seen.add(k)});Toast.show(n?`${n} duplicate card(s) highlighted.`:'No exact duplicate cards.')},
+ saveDraft(){if(App.currentPage!=='create')return;const d=this.draft();if(!d.title.trim()&&!d.desc.trim()&&!d.cards.length)return;try{this.put('draft',d);const status=document.getElementById('v4-draft-status');if(status)status.textContent='Draft saved locally'}catch{Toast.show('Draft could not be saved.')}},
+ editor(){let b=document.getElementById('v4-editor');if(!b){b=document.createElement('div');b.id='v4-editor';document.getElementById('card-rows').before(b)}EditorAudit.install();},
+ restoreDraft(){const d=this.get('draft',null);if(!d)return Toast.show('No saved draft.');if(d.id&&!DB.Sets.get(d.id))return Toast.show('Original set no longer exists.');if(!confirm('Replace the current editor contents with the saved draft?'))return;CreatePage._editId=d.id;document.getElementById('create-title').textContent=d.id?'Edit Set':'Create Set';CreatePage._rowCount=0;document.getElementById('edit-set-id').value=d.id||'';document.getElementById('new-set-title').value=d.title;document.getElementById('new-set-subject').value=d.subject;document.getElementById('new-set-desc').value=d.desc;document.getElementById('card-rows').innerHTML='';d.cards.forEach(c=>CreatePage.addRow(c));if(!d.cards.length)CreatePage.addRow();CreatePage.renumber();EditorAudit.scan();this.saveDraft()},
+ duplicates(){EditorAudit.scan()},
  reorder(row,delta){const other=delta<0?row.previousElementSibling:row.nextElementSibling;if(!other)return;if(delta<0)other.before(row);else other.after(row);CreatePage.renumber();this.saveDraft()},
  flashTools(){let b=document.getElementById('v4-flash');if(!b){b=document.createElement('div');b.id='v4-flash';b.className='v4-toolbar';document.getElementById('fc-inner').parentElement.before(b)}const c=FlashcardPage._cards[FlashcardPage._index];b.innerHTML=`<button class="btn-outline" onclick="Polish.starFlash()">${Studio.stars()[c.id]?'★ Starred':'☆ Star'}</button><button class="btn-outline" onclick="Polish.starRound()">Study starred</button><button class="btn-outline" onclick="FlashcardPage.shuffle()">Shuffle</button><small>Space: flip · ← →: navigate · 1: known · 2: learning</small>`},
  starFlash(){const c=FlashcardPage._cards[FlashcardPage._index],s=Studio.stars();s[c.id]=!s[c.id];localStorage.setItem('quizly_stars',JSON.stringify(s));this.flashTools()},
@@ -5988,10 +6378,11 @@ const Polish={
 };
 const pNav=App.navigate;App.navigate=function(page,id){if(this.currentPage==='create'&&page!=='create'&&!Polish.saving)Polish.saveDraft();pNav.call(this,page,id);if(['detail','flashcards','learn','quiz','match','write','lesson','speed','tf','hangman','customtest'].includes(page))Polish.recent(this.activeSetId);if(page==='sets')Polish.library();if(page==='create')Polish.editor()};
 SetsPage.filterSets=function(query){const q=query.toLowerCase().trim(),f=document.getElementById('v4-folder')?.value||'',sort=document.getElementById('v4-sort')?.value||'recent',star=document.getElementById('v4-starred')?.checked,meta=Advanced.read('folders',{}),recent=Polish.get('recent',[]),stars=Studio.stars();let sets=this._all.filter(s=>[s.title,s.subject,s.description,meta[s.id]?.path,meta[s.id]?.tags].join(' ').toLowerCase().includes(q)&&(!f||(meta[s.id]?.path||s.subject)===f)&&(!star||s.cards.some(c=>stars[c.id])));const rank=id=>recent.includes(id)?recent.indexOf(id):9999;sets.sort((a,b)=>sort==='title'?a.title.localeCompare(b.title):sort==='due'?Studio.due(b).length-Studio.due(a).length:sort==='updated'?b.updatedAt.localeCompare(a.updatedAt):rank(a.id)-rank(b.id));this._render(sets)};
-const pRow=CreatePage.addRow;CreatePage.addRow=function(c){pRow.call(this,c);const r=document.getElementById('card-rows').lastElementChild,h=r.querySelector('.card-row-header'),b=document.createElement('span');b.innerHTML='<button type="button" class="btn-outline" aria-label="Move card up">↑</button> <button type="button" class="btn-outline" aria-label="Move card down">↓</button>';b.children[0].onclick=()=>Polish.reorder(r,-1);b.children[1].onclick=()=>Polish.reorder(r,1);h.append(b);};
+const pRow=CreatePage.addRow;CreatePage.addRow=function(c){pRow.call(this,c);const r=document.getElementById('card-rows').lastElementChild,h=r.querySelector('.card-row-header'),b=document.createElement('div');b.className='editor-row-actions';const remove=h.querySelector('.card-row-remove');b.innerHTML='<button type="button" class="btn-ghost" aria-label="Move card up" title="Move up">↑</button><button type="button" class="btn-ghost" aria-label="Move card down" title="Move down">↓</button>';b.children[0].onclick=()=>Polish.reorder(r,-1);b.children[1].onclick=()=>Polish.reorder(r,1);b.append(remove);h.append(b);EditorAudit.schedule()};
+const pRenumber=CreatePage.renumber;CreatePage.renumber=function(){pRenumber.call(this);EditorAudit.schedule()};
 const pSave=CreatePage.save;CreatePage.save=function(){Polish.saving=true;try{pSave.call(this);if(App.currentPage!=='create')Polish.put('draft',null)}finally{Polish.saving=false}};
-document.addEventListener('input',e=>{if(App.currentPage==='create')Polish.saveDraft()});
-const pRemove=CreatePage.removeRow;CreatePage.removeRow=function(b){pRemove.call(this,b);this.renumber();Polish.saveDraft()};
+document.addEventListener('input',e=>{if(App.currentPage==='create'&&e.target.closest('.create-form')){Polish.saveDraft();if(e.target.matches('.card-textarea'))EditorAudit.schedule()}});
+const pRemove=CreatePage.removeRow;CreatePage.removeRow=function(b){pRemove.call(this,b);this.renumber();Polish.saveDraft();EditorAudit.scan()};
 const pFlash=FlashcardPage._render;FlashcardPage._render=function(){pFlash.call(this);Polish.flashTools()};
 const pMatch=MatchPage._build;MatchPage._build=function(){pMatch.call(this);this._tiles.forEach(t=>{const el=document.getElementById('mt-'+t.id);el.draggable=true;el.tabIndex=0;el.setAttribute('role','button');el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}};el.ondragstart=e=>{if(el.classList.contains('matched')){e.preventDefault();return}e.dataTransfer.setData('text/plain',t.id);this._startTimer()};el.ondragover=e=>e.preventDefault();el.ondrop=e=>{e.preventDefault();const from=this._tiles.find(x=>x.id===e.dataTransfer.getData('text/plain'));if(!from||from.id===t.id)return;const source=document.getElementById('mt-'+from.id);if(source.classList.contains('matched')||el.classList.contains('matched'))return;if(this._selected)this._selected.el.classList.remove('selected');this._selected=null;this._click(from.id,from.pairId,source);this._click(t.id,t.pairId,el)}});};
 const pFinish=MatchPage._finish;MatchPage._finish=function(){pFinish.call(this);const records=Polish.get('match_records',{}),key=this._setId+':'+this._total,old=records[key],best=old==null||this._secs<old;if(best){records[key]=this._secs;Polish.put('match_records',records)}document.getElementById('match-result-sub').textContent+=` ${best?'New personal best!':'Personal best: '+old.toFixed(1)+'s.'}`};

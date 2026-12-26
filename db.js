@@ -18,25 +18,45 @@ const DB = (() => {
 
   /* ---- Internal helpers ---- */
 
+  const pending = new Map();
+  function storageWarning() {
+    const el=typeof document!=='undefined'&&document.getElementById('storage-warning');
+    if(el) el.classList.toggle('hidden',pending.size===0);
+  }
   function read(key) {
     try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : null;
+      const raw = pending.has(key) ? pending.get(key) : localStorage.getItem(key);
+      return raw != null ? JSON.parse(raw) : null;
     } catch (e) {
-      console.error('[DB] read error', key, e);
+      console.warn('[DB] read error', key, e);
       return null;
     }
   }
-
   function write(key, value) {
+    const raw=JSON.stringify(value);
     try {
-      localStorage.setItem(key, JSON.stringify(value));
+      localStorage.setItem(key,raw);
+      if(pending.delete(key)) storageWarning();
       return true;
     } catch (e) {
-      console.error('[DB] write error', key, e);
+      // Keep the latest answer history usable in this tab even when storage is full,
+      // unavailable, or temporarily blocked. Export backup includes these writes.
+      pending.set(key,raw); storageWarning();
       return false;
     }
   }
+  function remove(key) {
+    try {localStorage.removeItem(key);pending.delete(key);storageWarning();return true}
+    catch {pending.set(key,null);storageWarning();return false}
+  }
+  function exportData() {
+    let data={};
+    try {for(const key of Object.keys(localStorage))if(key.startsWith('quizly_'))data[key]=localStorage.getItem(key)}catch{}
+    for(const [key,raw] of pending)if(raw===null)delete data[key];else data[key]=raw;
+    return data;
+  }
+  const isRecord=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+  const safeCount=x=>Number.isFinite(Number(x))?Math.max(0,Number(x)):0;
 
   function uuid() {
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
@@ -218,43 +238,46 @@ const DB = (() => {
 
   const Progress = {
     forSet(setId) {
-      const all = read(KEYS.PROGRESS) || {};
-      return all[setId] || { cards: {}, sessionAccuracy: [] };
+      const all = read(KEYS.PROGRESS);
+      const raw=isRecord(all)&&isRecord(all[setId])?all[setId]:{};
+      return {...raw,cards:isRecord(raw.cards)?raw.cards:{},sessionAccuracy:Array.isArray(raw.sessionAccuracy)?raw.sessionAccuracy:[]};
     },
 
     _save(setId, data) {
-      const all = read(KEYS.PROGRESS) || {};
-      all[setId] = data;
-      write(KEYS.PROGRESS, all);
+      const stored=read(KEYS.PROGRESS);
+      const all=isRecord(stored)?stored:{};
+      all[setId]=data;
+      return write(KEYS.PROGRESS, all);
     },
 
-    recordCard(setId, cardId, correct) {
-      const p = this.forSet(setId);
-      if (!p.cards) p.cards = {};
-      if (!p.cards[cardId]) p.cards[cardId] = { correct: 0, incorrect: 0, lastSeen: null, mastered: false };
-      const c = p.cards[cardId];
+    recordCard(setId, cardId, correct, options={}) {
+      if (!setId || !cardId) return false;
+      const p=this.forSet(setId);
+      const previous=isRecord(p.cards[cardId])?p.cards[cardId]:{};
+      const c={...previous,correct:safeCount(previous.correct),incorrect:safeCount(previous.incorrect)};
       if (correct) c.correct++; else c.incorrect++;
-      c.lastSeen = now();
-      // Mastered = 3+ correct with accuracy >= 80%
-      const total = c.correct + c.incorrect;
-      c.mastered = (c.correct >= 3) && (c.correct / total >= 0.8);
-      this._save(setId, p);
-      // Update global meta
+      c.lastSeen=now();
+      const total=c.correct+c.incorrect;
+      c.mastered=c.correct>=3&&c.correct/total>=0.8;
+      // Update review scheduling in the same write as the answer, not by rereading
+      // a potentially failed storage write. Invalid legacy interval values are safe.
+      if (!correct || options.schedule!==false) {
+        const interval=Math.min(30,safeCount(previous.interval));
+        c.interval=correct?Math.min(30,interval?interval*2:1):0;
+        c.nextReview=new Date(Date.now()+c.interval*86400000).toISOString();
+      }
+      p.cards[cardId]=c;
+      const saved=this._save(setId,p);
       Meta.incrementCardsStudied();
+      return saved;
     },
 
     recordSession(setId, correct, total) {
-      const p = this.forSet(setId);
-      if (!p.sessionAccuracy) p.sessionAccuracy = [];
-      p.sessionAccuracy.push({
-        date: todayStr(),
-        correct,
-        total,
-        pct: total > 0 ? Math.round((correct / total) * 100) : 0,
-      });
-      // Keep last 20 sessions per set
-      if (p.sessionAccuracy.length > 20) p.sessionAccuracy = p.sessionAccuracy.slice(-20);
-      this._save(setId, p);
+      if(!setId)return false;
+      const p=this.forSet(setId);
+      p.sessionAccuracy.push({date:todayStr(),correct,total,pct:total>0?Math.round(correct/total*100):0});
+      if(p.sessionAccuracy.length>20)p.sessionAccuracy=p.sessionAccuracy.slice(-20);
+      return this._save(setId,p);
     },
 
     masteryForSet(setId) {
@@ -277,8 +300,8 @@ const DB = (() => {
     globalAccuracy() {
       const all = read(KEYS.PROGRESS) || {};
       let total = 0, count = 0;
-      Object.values(all).forEach(p => {
-        if (p.sessionAccuracy && p.sessionAccuracy.length) {
+      Object.values(isRecord(all)?all:{}).forEach(p => {
+        if (p&&Array.isArray(p.sessionAccuracy)&&p.sessionAccuracy.length) {
           p.sessionAccuracy.slice(-5).forEach(s => { total += s.pct; count++; });
         }
       });
@@ -290,7 +313,7 @@ const DB = (() => {
 
   const Sessions = {
     all() {
-      return read(KEYS.SESSIONS) || [];
+      const data=read(KEYS.SESSIONS);return Array.isArray(data)?data:[];
     },
 
     log(setId, mode, correct, total, durationMs) {
@@ -323,22 +346,20 @@ const DB = (() => {
 
   const Meta = {
     get() {
-      return read(KEYS.META) || {
-        streak: 0, bestStreak: 0, lastStudyDate: null, totalCardsStudied: 0,
-      };
+      const data=read(KEYS.META);return {streak:0,bestStreak:0,lastStudyDate:null,totalCardsStudied:0,...(isRecord(data)?data:{})};
     },
 
     _save(m) { write(KEYS.META, m); },
 
     incrementCardsStudied() {
       const m = this.get();
-      m.totalCardsStudied = (m.totalCardsStudied || 0) + 1;
+      m.totalCardsStudied = safeCount(m.totalCardsStudied) + 1;
       this._save(m);
     },
 
     addXp(n) {
       const m = this.get();
-      m.totalXp = (m.totalXp || 0) + n;
+      m.totalXp = safeCount(m.totalXp) + n;
       this._save(m);
       return m.totalXp;
     },
@@ -349,11 +370,11 @@ const DB = (() => {
       if (m.lastStudyDate === today) return; // already counted today
       const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
       if (m.lastStudyDate === yesterday) {
-        m.streak = (m.streak || 0) + 1;
+        m.streak = safeCount(m.streak) + 1;
       } else if (m.lastStudyDate !== today) {
         m.streak = 1;
       }
-      m.bestStreak = Math.max(m.streak, m.bestStreak || 0);
+      m.bestStreak = Math.max(m.streak, safeCount(m.bestStreak));
       m.lastStudyDate = today;
       this._save(m);
     },
@@ -382,6 +403,6 @@ const DB = (() => {
   };
 
   /* ---- Public API ---- */
-  return { init, Sets, Progress, Sessions, Meta, Scores, _uuid: uuid };
+  return { init, Sets, Progress, Sessions, Meta, Scores, _uuid: uuid, getValue:read, setValue:write, removeValue:remove, exportData };
 
 })();

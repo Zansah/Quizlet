@@ -33,9 +33,7 @@ const Utils = {
   // Build multiple-choice options for a card from a set
   buildOptions(cards, correctCard, field, count = 4) {
     const correct = correctCard[field];
-    const pool = cards
-      .filter(c => c.id !== correctCard.id)
-      .map(c => c[field]);
+    const pool = [...new Set(cards.filter(c=>c.id!==correctCard.id).map(c=>c[field]))].filter(value=>value!==correct);
     const distractors = Utils.shuffle(pool).slice(0, count - 1);
     return Utils.shuffle([correct, ...distractors]);
   },
@@ -248,8 +246,11 @@ const App = {
     // Update active set if provided
     if (setId !== undefined) this.activeSetId = setId;
 
-    // Stop timers on the page we're leaving
+    // Stop timers, speech and stale overlays on the page we're leaving.
     this._leave(this.currentPage);
+    Speech.cancel();
+    document.querySelectorAll('.modal-overlay:not(.hidden)').forEach(m=>m.classList.add('hidden'));
+    document.getElementById('ls-leave')?.classList.add('hidden');
 
     // Hide all pages
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -515,6 +516,7 @@ const FlashcardPage = {
     document.getElementById('fc-def-text').textContent  = card.definition;
     document.getElementById('fc-inner').classList.remove('flipped');
     this._flipped = false;
+    Speech.cancel();CardAudio.flash();
 
     const verdicts = Object.values(this._marks);
     const known    = verdicts.filter(v => v === true).length;
@@ -541,6 +543,7 @@ const FlashcardPage = {
     if (!this._studying) return;
     this._flipped = !this._flipped;
     document.getElementById('fc-inner').classList.toggle('flipped', this._flipped);
+    CardAudio.flash();
   },
 
   next() {
@@ -677,17 +680,16 @@ const LearnPage = {
   },
   read() {
     try {
-      const s = JSON.parse(localStorage.getItem(this.storageKey()) || 'null');
+      const s = DB.getValue(this.storageKey());
       if (!s || s.version !== 1 || s.revision !== this.revision || !s.ids?.length || !s.ids.every(id=>this.cardsById.has(id)) || !s.queue?.length || !s.queue.every(id=>s.ids.includes(id)) || !s.config || !s.stage || !Array.isArray(s.missed) || !['question','round'].includes(s.phase) || s.index<0 || s.index>=s.queue.length) return null;
       return s;
     } catch { return null; }
   },
   persist() {
     if (!this.state || this.state.phase==='done') return;
-    try { localStorage.setItem(this.storageKey(), JSON.stringify(this.state)); }
-    catch { if (!this._warned) { this._warned=true; Toast.show('Learn progress could not be saved locally.'); } }
+    DB.setValue(this.storageKey(),this.state);
   },
-  clear() { try { localStorage.removeItem(this.storageKey()); } catch {} },
+  clear() { DB.removeValue(this.storageKey()); },
   init() {
     this.set=DB.Sets.get(App.activeSetId);
     if (!this.set?.cards.length) { Studio.reviewOnly=false; App.navigate('sets'); return; }
@@ -703,7 +705,7 @@ const LearnPage = {
     if (this.state) { this.showSession(); this.state.phase==='round'?this.renderRound():this.renderQuestion(); Toast.show('Resumed your saved Learn session.'); return; }
     this.clear();
     let pref={...this.defaults};
-    try { pref={...pref,...JSON.parse(localStorage.getItem('quizly_learn_preferences')||'{}')}; } catch {}
+    pref={...pref,...(DB.getValue('quizly_learn_preferences')||{})};
     this.showSetup({...pref,scope:review?'due':'all'});
   },
   cardsFor(scope) {
@@ -739,7 +741,7 @@ const LearnPage = {
     const progress=DB.Progress.forSet(this._setId).cards||{};
     const ordered=Utils.shuffle(selected).sort((a,b)=>((progress[b.id]?.incorrect||0)-(progress[b.id]?.correct||0))-((progress[a.id]?.incorrect||0)-(progress[a.id]?.correct||0)));
     const cardIds=ordered.map(c=>c.id);
-    try { localStorage.setItem('quizly_learn_preferences',JSON.stringify(config)); } catch {}
+    DB.setValue('quizly_learn_preferences',config);
     this.state={version:1,revision:this.revision,config,ids:cardIds,queue:cardIds.slice(),index:0,stage:Object.fromEntries(cardIds.map(id=>[id,0])),round:1,correct:0,wrong:0,missed:[],phase:'question',feedback:null,question:null,elapsed:0};
     this.showSession(); this.renderQuestion();
   },
@@ -782,13 +784,14 @@ const LearnPage = {
     this.el('learn-question-count').textContent='Question '+(s.index+1)+' of '+s.queue.length;
     this.el('learn-prompt-label').textContent=s.config.direction==='term'?'Definition':'Term';
     this.el('learn-question').textContent=q.prompt;
+    Speech.cancel();CardAudio.mount('learn-question-audio',q.prompt,s.config.direction==='term'?'definition':'term',this.set);
     this.el('learn-answer-label').textContent=q.type==='choice'?'Choose the matching '+s.config.direction+'.':'Write the matching '+s.config.direction+'.';
     const box=this.el('learn-options'); box.replaceChildren(); box.classList.toggle('learn-choice-grid',q.type==='choice');
     if (q.type==='choice') q.options.forEach((v,i)=>{
       const b=document.createElement('button'); b.type='button'; b.className='quiz-option'; b.dataset.answer=v;
       const k=document.createElement('span'); k.className='opt-key'; k.textContent=i+1;
       const t=document.createElement('span'); t.className='learn-option-text'; t.textContent=v; b.append(k,t);
-      b.onclick=()=>this.answer(v); box.append(b);
+      b.addEventListener('click',()=>this.answer(v)); box.append(CardAudio.choice(b,v,s.config.direction,this.set));
     });
     else {
       const form=document.createElement('form'); form.className='learn-answer-form';
@@ -824,22 +827,17 @@ const LearnPage = {
       if(!s.missed.includes(c.id)) s.missed.push(c.id);
     }
     s.elapsed+=Math.max(0,Date.now()-(this._questionStart||Date.now()));
-    // Retain established history, but do not move a card's review date forward on the
-    // preliminary recognition step; only completed recall earns the next interval.
-    const prev=DB.Progress.forSet(this._setId).cards?.[c.id];
-    DB.Progress.recordCard(this._setId,c.id,ok);
-    if(ok&&s.stage[c.id]!==2) {
-      const p=DB.Progress.forSet(this._setId),stat=p.cards[c.id];
-      stat.interval=prev?.interval||0; stat.nextReview=prev?.nextReview||new Date().toISOString();
-      DB.Progress._save(this._setId,p);
-    }
-    DB.Meta.recordStudyDay(); App._updateStreak();
+    // Update the UI state before optional persistence. Recognition is not a
+    // completed review; written recall advances the spaced interval.
     s.feedback={value,ok,close};
+    DB.Progress.recordCard(this._setId,c.id,ok,{schedule:s.stage[c.id]===2});
+    DB.Meta.recordStudyDay(); App._updateStreak();
     this.persist(); this.updateProgress(); this.renderFeedback(true);
   },
   renderFeedback(focus) {
     const s=this.state,q=s.question,f=s.feedback,key=x=>this.answerKey(x,q.strict);
     this.el('learn-options').querySelectorAll('button').forEach(b=>{
+      if(b.classList.contains('speech-button'))return;
       b.disabled=true;
       if(b.classList.contains('quiz-option')) {
         const isRight=q.valid.some(a=>key(a)===key(b.dataset.answer));
@@ -853,12 +851,12 @@ const LearnPage = {
     const title=document.createElement('strong'); title.textContent=f.ok?(f.close?'Accepted — close match':'Correct!'):(f.value===null?'Keep practicing':'Not quite');
     const detail=document.createElement('div');
     detail.textContent=f.ok&&!f.close?(s.stage[this.card.id]===2?'Mastered for this session.':'Great — written recall is next.'):'Correct answer: '+q.answer;
-    fb.append(title,detail);
+    fb.append(title,detail,CardAudio.button(q.answer,s.config.direction,this.set));
     if(q.valid.length>1) { const alt=document.createElement('div'); alt.textContent='Also accepted: '+q.valid.filter(a=>key(a)!==key(q.answer)).join(' · '); fb.append(alt); }
     if(!f.ok) { const again=document.createElement('div'); again.textContent='This card will return next round.'; fb.append(again); }
     this.el('learn-skip-btn').classList.add('hidden');
     this.el('learn-key-hint').textContent='Enter to continue';
-    const next=this.el('learn-next-btn'); next.textContent=s.index===s.queue.length-1?'See round results':'Continue'; next.classList.remove('hidden');
+    const next=this.el('learn-next-btn'); next.disabled=false; next.textContent=s.index===s.queue.length-1?'See round results':'Continue'; next.classList.remove('hidden');
     if(focus) next.focus({preventScroll:true});
   },
   next() {
@@ -962,20 +960,21 @@ const QuizPage = {
     document.getElementById('quiz-progress-text').textContent   = (this._index + 1) + ' / ' + total;
     document.getElementById('quiz-q-label').textContent         = 'Question ' + (this._index + 1);
     document.getElementById('quiz-question').textContent        = q.prompt;
+    Speech.cancel();CardAudio.mount('quiz-question-audio',q.prompt,'term',this._setId);
 
     const container = document.getElementById('quiz-options');
     container.innerHTML = '';
     const keys = ['A', 'B', 'C', 'D'];
     q.options.forEach((opt, i) => {
       const btn = document.createElement('button');
-      btn.className = 'quiz-option' + (answered !== null ? ' disabled' : '');
+      btn.type='button'; btn.className = 'quiz-option' + (answered !== null ? ' disabled' : ''); btn.disabled=answered!==null;
       btn.innerHTML = `<span class="opt-key">${keys[i]}</span>${_esc(opt)}`;
       if (answered !== null) {
         if (opt === q.correct)               btn.classList.add('correct');
         else if (opt === answered && opt !== q.correct) btn.classList.add('wrong');
       }
       btn.addEventListener('click', () => this._select(opt));
-      container.appendChild(btn);
+      container.appendChild(CardAudio.choice(btn,opt,'definition',this._setId));
     });
 
     const fb = document.getElementById('quiz-feedback');
@@ -1096,13 +1095,19 @@ const MatchPage = {
     const grid = document.getElementById('match-grid');
     grid.innerHTML = '';
     this._tiles.forEach(t => {
-      const div = document.createElement('div');
-      div.className   = 'match-tile';
+      const div = document.createElement('button');
+      div.type='button'; div.className = 'match-tile';
       div.id          = 'mt-' + t.id;
       div.textContent = t.text;
       div.dataset.id     = t.id;
       div.dataset.pairid = t.pairId;
       div.addEventListener('click', () => this._click(t.id, t.pairId, div));
+      if(typeof window!=='undefined'&&window.matchMedia?.('(pointer: fine)').matches){
+        div.draggable=true;
+        div.addEventListener('dragstart',e=>{if(div.classList.contains('matched')){e.preventDefault();return}e.dataTransfer.setData('text/plain',t.id);this._startTimer()});
+        div.addEventListener('dragover',e=>e.preventDefault());
+        div.addEventListener('drop',e=>{e.preventDefault();const from=this._tiles.find(x=>x.id===e.dataTransfer.getData('text/plain'));if(!from||from.id===t.id)return;const el=document.getElementById('mt-'+from.id);if(!el||el.classList.contains('matched')||div.classList.contains('matched'))return;if(this._selected)this._selected.el.classList.remove('selected');this._selected=null;this._click(from.id,from.pairId,el);this._click(t.id,t.pairId,div)});
+      }
       grid.appendChild(div);
     });
   },
@@ -1212,6 +1217,7 @@ const WritePage = {
     document.getElementById('write-label').textContent =
       q.missed.has(card.id) ? 'Try again — type the term for:' : 'Type the term for:';
     document.getElementById('write-question').textContent = card.definition;
+    Speech.cancel();CardAudio.mount('write-question-audio',card.definition,'definition',this._set);
 
     const input = document.getElementById('write-input');
     input.value = '';
@@ -1253,6 +1259,7 @@ const WritePage = {
     fb.textContent = ok
       ? (close ? 'Correct — mind the spelling: ' + this._card.term : 'Correct!')
       : 'The answer was: ' + this._card.term;
+    fb.append(CardAudio.button(this._card.term,'term',this._set));
 
     document.getElementById('write-check').classList.add('hidden');
     document.getElementById('write-skip').classList.add('hidden');
@@ -1368,6 +1375,7 @@ const SpeedPage = {
     const card = this._draw();
     this._card = card; this._last = card.id; this._locked = false;
     document.getElementById('speed-question').textContent = card.definition;
+    Speech.cancel();CardAudio.mount('speed-question-audio',card.definition,'definition',this._set);
 
     const all  = this._set.cards;
     const opts = Utils.buildOptions(all, card, 'term', Math.min(4, all.length));
@@ -1376,11 +1384,11 @@ const SpeedPage = {
     const keys = ['A', 'B', 'C', 'D'];
     opts.forEach((opt, i) => {
       const btn = document.createElement('button');
-      btn.className = 'quiz-option';
+      btn.type='button'; btn.className = 'quiz-option';
       btn.dataset.val = opt;
       btn.innerHTML = `<span class="opt-key">${keys[i]}</span>${_esc(opt)}`;
       btn.addEventListener('click', () => this._pick(opt));
-      box.appendChild(btn);
+      box.appendChild(CardAudio.choice(btn,opt,'term',this._set));
     });
   },
 
@@ -1393,7 +1401,7 @@ const SpeedPage = {
     DB.Progress.recordCard(this._set.id, card.id, ok);
 
     document.querySelectorAll('#speed-options .quiz-option').forEach(b => {
-      b.classList.add('disabled');
+      b.classList.add('disabled'); b.disabled=true;
       if (b.dataset.val === card.term) b.classList.add('correct');
       else if (b.dataset.val === opt)  b.classList.add('wrong');
     });
@@ -1507,6 +1515,7 @@ const HangmanPage = {
     document.getElementById('hm-label').textContent =
       q.missed.has(card.id) ? 'Try again — guess the term for:' : 'Guess the term for:';
     document.getElementById('hm-clue').textContent = card.definition;
+    Speech.cancel();CardAudio.mount('hm-clue-audio',card.definition,'definition',this._set);
     document.getElementById('hm-feedback').className = 'quiz-feedback hidden';
     document.getElementById('hm-hint').classList.remove('hidden');
     document.getElementById('hm-giveup').classList.remove('hidden');
@@ -1641,6 +1650,7 @@ const TFPage = {
 
     document.getElementById('tf-term').textContent = card.term;
     document.getElementById('tf-def').textContent  = shown;
+    Speech.cancel();CardAudio.mount('tf-term-audio',card.term,'term',this._set);CardAudio.mount('tf-def-audio',shown,'definition',this._set);
     ['tf-true', 'tf-false'].forEach(id => { const b = document.getElementById(id); b.className = 'tf-btn'; b.disabled = false; });
     document.getElementById('tf-feedback').className = 'quiz-feedback hidden';
     document.getElementById('tf-next').classList.add('hidden');
@@ -1702,7 +1712,7 @@ const Speech = {
 
   load(cb) {
     if (!this.ok()) { cb([]); return; }
-    const grab = () => { this._voices = window.speechSynthesis.getVoices() || []; return this._voices.length; };
+    const grab = () => { try{this._voices=window.speechSynthesis.getVoices()||[]}catch{this._voices=[]}return this._voices.length; };
     if (grab()) { cb(this._voices); return; }
     let done = false;
     const fin = () => { if (done) return; done = true; grab(); cb(this._voices); };
@@ -1725,29 +1735,158 @@ const Speech = {
   },
 
   voiceFor(tag) {
-    if (!tag) return null;
-    const base = tag.split(/[-_]/)[0].toLowerCase();
-    return this._voices.find(v => v.lang === tag) ||
-           this._voices.find(v => (v.lang || '').split(/[-_]/)[0].toLowerCase() === base) || null;
+    if(!tag)return null;
+    const normalize=t=>String(t||'').replace(/_/g,'-').toLowerCase();
+    const target=normalize(tag),base=target.split('-')[0];
+    const candidates=this._voices.filter(v=>normalize(v.lang).split('-')[0]===base);
+    return candidates.find(v=>normalize(v.lang)===target&&v.localService)||
+      candidates.find(v=>normalize(v.lang)===target)||candidates.find(v=>v.localService)||candidates[0]||null;
   },
 
-  speak(text, tag, rate = 1) {
-    if (!this.ok() || !tag) return;
-    try {
-      const synth = window.speechSynthesis;
-      synth.cancel();
-      const u = new window.SpeechSynthesisUtterance(text);
-      const v = this.voiceFor(tag);
-      if (v) u.voice = v;
-      u.lang = tag;
-      u.rate = rate;
-      synth.speak(u);
-    } catch (e) { /* ignore */ }
+  speak(text,tag,rate=1){this.sequence([{text,tag,rate}]);},
+
+  sequence(parts){
+    if(!this.ok()){Toast.show('Audio is unavailable in this browser. Try Safari or Chrome with speech voices installed.','error');return}
+    this.cancel();const token=this._token;
+    const synth=window.speechSynthesis;
+    const list=parts.filter(p=>String(p.text||'').trim()&&p.tag);
+    if(!list.length)return;
+    const play=index=>{
+      if(token!==this._token||index>=list.length)return;
+      const part=list[index],voice=this.voiceFor(part.tag);
+      if(!voice){Toast.show('No '+(part.tag.startsWith('fr')?'French':part.tag.startsWith('en')?'English':part.tag)+' voice is available. Enable that speech voice in your device settings.','error',4200);return}
+      try{
+        const u=new window.SpeechSynthesisUtterance(String(part.text));
+        u.voice=voice;u.lang=voice.lang||part.tag;u.rate=part.rate||0.9;
+        this._utterance=u;
+        u.onend=()=>{if(token===this._token){this._utterance=null;play(index+1)}};
+        u.onerror=e=>{if(token===this._token&&!['canceled','interrupted'].includes(e.error)){this._utterance=null;Toast.show('Could not play this voice. Check your device speech settings.','error')}};
+        synth.speak(u);
+      }catch{Toast.show('Could not play audio. Check your device speech settings.','error')}
+    };
+    try{this._voices=synth.getVoices()||[]}catch{}
+    if(this._voices.length)play(0);else this.load(()=>play(0));
   },
 
   cancel() {
-    try { if (this.ok()) window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+    this._token=(this._token||0)+1;this._utterance=null;
+    try { if (this.ok()) window.speechSynthesis.cancel(); } catch (e) {}
   },
+};
+
+/* Card pronunciation: set-level language direction avoids mispronouncing shared
+   spellings (chat, pain, date, etc.). Auto is educated inference, not a translator. */
+const CardAudio = {
+  icon:'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg>',
+  cache:new Map(),
+  labels:{'fr-FR':'French (France)','en-US':'English (US)','auto':'Auto'},
+  fr:new Set('bonjour salut bonsoir bonne merci oui non comment allez vous allez-vous ça ca bien mal très beaucoup demain hier aujourd’hui aujourd hui maintenant bienvenue bientôt pardon monsieur madame mademoiselle enchanté enchantée au revoir à avec sans pour dans chez nous vous ils elles je tu il elle un une des du de le la les est sont être avoir suis êtes avez peux peux-tu voudrais voulez veux quand quel quelle pourquoi où combien bon bonne soir matin journée nuit frère sœur croissant magasin restaurant eau pain rouge bleu vert blanc noir petit grand nouveau nouvelle anniversaire serviette limonade française français parle apprends apprendre manger boire heureux heure bonjour merci bonsoir salut adieux salutations'.split(/\s+/)),
+  en:new Set('hello hi hey goodbye thanks thank please welcome yes no how what which who when where why are is am was were be being been the this that these those your you yours my mine our we they them he she it its i me a an and or but not very much good morning afternoon evening night day tomorrow yesterday today see later soon nice meet have has had want would could can should do does did for with without from into about there here english french speak learn family brother sister store water bread red blue green white black small big new birthday towel lemonade restaurant summer winter spring fall formal informal singular plural masculine feminine polite familiar'.split(/\s+/)),
+  score(text){
+    const words=String(text||'').toLowerCase().normalize('NFC').match(/[\p{L}]+(?:[-’'][\p{L}]+)*/gu)||[];
+    let fr=0,en=0;
+    for(const w of words){
+      if(this.fr.has(w)&&!this.en.has(w))fr+=2;
+      if(this.en.has(w)&&!this.fr.has(w))en+=2;
+      if(/[àâçéèêëîïôùûüÿœæ]/u.test(w))fr+=3;
+      if(/^(?:[jlmdnstc]|qu)['’]/u.test(w))fr+=2;
+    }
+    return {fr:Math.min(12,fr),en:Math.min(12,en)};
+  },
+  set(value){return typeof value==='object'&&value?value:DB.Sets.get(value||App.activeSetId)},
+  inferred(value){
+    const set=this.set(value);if(!set)return {term:'en-US',definition:'en-US'};
+    const k=set.id+':'+set.updatedAt+':'+set.title;
+    if(this.cache.has(k))return this.cache.get(k);
+    const sums={term:0,definition:0};
+    for(const c of set.cards)for(const f of ['term','definition']){const t=this.score(c[f]);sums[f]+=t.fr-t.en;}
+    const title=this.score(set.title+' '+set.description);
+    const hint=/\b(?:french|français|francais|française|salutations|adieux|vocabulaire)\b/i.test(set.title+' '+set.description)||title.fr-title.en>=3;
+    let term=sums.term>0?'fr-FR':'en-US',definition=sums.definition>0?'fr-FR':'en-US';
+    // In an explicitly French set, infer reverse direction if the definition side
+    // is more French; otherwise the usual French term / English definition.
+    if(hint&&term===definition&&term==='en-US'){
+      if(sums.definition>sums.term)definition='fr-FR';else term='fr-FR';
+    }
+    if(sums.term===0&&sums.definition>0)term='en-US';
+    if(sums.definition===0&&sums.term>0)definition='en-US';
+    const result={term,definition};
+    if(this.cache.size>80)this.cache.clear();this.cache.set(k,result);return result;
+  },
+  config(value){
+    const set=this.set(value),all=DB.getValue('quizly_speech_languages')||{},c=all[set?.id]||{};
+    return {term:this.labels[c.term]?c.term:'auto',definition:this.labels[c.definition]?c.definition:'auto'};
+  },
+  language(value,field,text){
+    const set=this.set(value),c=this.config(set);
+    if(c[field]&&c[field]!=='auto')return c[field];
+    return this.inferred(set)[field]||'en-US';
+  },
+  label(tag){return this.labels[tag]||tag},
+  parts(text,field,set){
+    const tag=this.language(set,field,text);
+    // Keep ambiguous vocabulary in the chosen column language, but speak common
+    // English usage annotations with an English voice instead of a French accent.
+    return String(text||'').split(/(\((?:formal|informal|singular|plural|masculine|feminine|polite|familiar)(?:[, /;]+(?:formal|informal|singular|plural|masculine|feminine|polite|familiar))*\))/gi)
+      .filter(t=>t.trim()).map(t=>({text:t.trim(),tag:/^\((?:formal|informal|singular|plural|masculine|feminine|polite|familiar)\b/i.test(t)?'en-US':tag,rate:0.9}));
+  },
+  button(text,field,setValue,options={}){
+    const set=this.set(setValue),b=document.createElement('button');
+    b.type='button';b.className='speech-button'+(options.compact?' speech-compact':'');
+    b.dataset.speechField=field;b.dataset.speechSet=set?.id||'';
+    const paint=()=>{
+      const lang=this.language(set,field,text);
+      b.innerHTML=this.icon+'<span class="speech-lang">'+(lang==='fr-FR'?'FR':'EN')+'</span>';
+      b.title='Listen — '+this.label(lang);
+      b.setAttribute('aria-label','Listen to '+field+' in '+this.label(lang));
+    };
+    b._paintSpeech=paint;paint();
+    b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();Speech.sequence(this.parts(text,field,set));});
+    return b;
+  },
+  mount(host,text,field,set,options={}){
+    const el=typeof host==='string'?document.getElementById(host):host;
+    if(el)el.replaceChildren(this.button(text,field,set,options));
+  },
+  choice(answer,text,field,set){
+    const row=document.createElement('div');row.className='audio-choice-row';
+    row.append(answer,this.button(text,field,set,{compact:true}));return row;
+  },
+  both(card,set){
+    if(!card)return;
+    Speech.sequence([...this.parts(card.term,'term',set),...this.parts(card.definition,'definition',set)]);
+  },
+  openSettings(){
+    const set=this.set(App.activeSetId);if(!set)return;
+    this.settingId=set.id;
+    const c=this.config(set),auto=this.inferred(set);
+    document.getElementById('speech-set-name').textContent=set.title;
+    for(const f of ['term','definition']){
+      const el=document.getElementById('speech-lang-'+f);
+      el.innerHTML='<option value="auto">Auto ('+this.label(auto[f])+')</option><option value="fr-FR">French (France)</option><option value="en-US">English (US)</option>';
+      el.value=c[f];
+    }
+    Modal.open('modal-speech');
+  },
+  saveSettings(){
+    const id=this.settingId;if(!id)return;
+    const all=DB.getValue('quizly_speech_languages')||{};
+    all[id]={term:document.getElementById('speech-lang-term').value,definition:document.getElementById('speech-lang-definition').value};
+    DB.setValue('quizly_speech_languages',all);Speech.cancel();
+    document.querySelectorAll('.speech-button').forEach(b=>b._paintSpeech?.());
+    Modal.close('modal-speech');Toast.show('Pronunciation languages updated.','success');
+  },
+  flash(){
+    const c=FlashcardPage._cards[FlashcardPage._index];
+    if(c)this.mount('fc-audio',FlashcardPage._flipped?c.definition:c.term,FlashcardPage._flipped?'definition':'term',FlashcardPage._setId);
+  },
+  detail(set,card){
+    if(card)this.mount('detail-audio',Studio.flipped?card.definition:card.term,Studio.flipped?'definition':'term',set);
+    document.querySelectorAll('#detail-content [data-audio-field]').forEach(el=>{
+      const c=set.cards[Number(el.dataset.cardIndex)],f=el.dataset.audioField;
+      if(c)this.mount(el,c[f],f,set,{compact:true});
+    });
+  }
 };
 
 /* ============================================
@@ -1848,8 +1987,9 @@ const LessonPage = {
     }
     sel.disabled = false;
     note.textContent = 'Pick the language your terms are written in to add listening exercises. Leave it Off to skip them.';
-    const saved = this._pref('lang');
-    if (saved && langs.some(l => l.tag === saved)) sel.value = saved;
+    const saved = this._pref('lang_'+this._set.id);
+    const preferred=Speech.voiceFor(CardAudio.language(this._set,'term'));
+    if(saved==='')sel.value='';else if(saved&&langs.some(l=>l.tag===saved))sel.value=saved;else if(preferred)sel.value=preferred.lang;
   },
 
   /* ---------- building the lesson ---------- */
@@ -1859,7 +1999,7 @@ const LessonPage = {
     const set = this._set;
     const len = parseInt(document.getElementById('ls-length').value, 10) || 12;
     const lang = document.getElementById('ls-lang').value;
-    this._pref('lang', lang);
+    this._pref('lang_'+this._set.id, lang);
     this._lang = lang && Speech.voiceFor(lang) ? lang : '';
 
     this._queue    = this._build(len);
@@ -2007,7 +2147,8 @@ const LessonPage = {
     const c = this._el('div', 'quiz-prompt-card');
     c.appendChild(this._el('p', 'quiz-prompt-label', label));
     c.appendChild(this._el('p', 'quiz-question', text));
-    if (speak && this._lang) c.appendChild(this._speakBtn(speak));
+    const field=label==='Definition'?'definition':'term';
+    c.appendChild(CardAudio.button(text,field,this._set));
     return c;
   },
 
@@ -2598,7 +2739,7 @@ const CreatePage = {
     }
 
     App.activeSetId = set.id;
-    Studio.open(set.id);
+    CardAudio.cache.clear();Studio.open(set.id);
   },
 
   cancel() {
@@ -3042,11 +3183,12 @@ document.addEventListener('keydown', e => {
 
   const tag = e.target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.repeat) return;
 
   const page  = App.currentPage;
-  const onBtn = tag === 'BUTTON';
-  const click = (sel, i) => { const els = document.querySelectorAll(sel); if (els[i]) els[i].click(); };
+  const onBtn = tag === 'BUTTON' || !!e.target.closest?.('button,[role=button]');
+  if(onBtn&&(e.key==='Enter'||e.key===' '))return;
+  const click = (sel, i) => { const els = document.querySelectorAll(sel); if (els[i]&&!els[i].disabled) {e.preventDefault();els[i].click();} };
   const num   = { '1': 0, '2': 1, '3': 2, '4': 3 };
 
   if (page === 'flashcards' && FlashcardPage.isStudying()) {
@@ -3057,6 +3199,7 @@ document.addEventListener('keydown', e => {
     if (e.key === '2') FlashcardPage.mark(false);
   }
 
+  if (page === 'learn' && e.key==='Enter'&&!onBtn&&LearnPage.state?.feedback&&LearnPage.state.phase==='question'){e.preventDefault();LearnPage.next();return;}
   if (page === 'learn' && num[e.key] !== undefined) click('#learn-options .quiz-option', num[e.key]);
   if (page === 'quiz'  && num[e.key] !== undefined) click('#quiz-options .quiz-option',  num[e.key]);
   if (page === 'speed' && num[e.key] !== undefined) click('#speed-options .quiz-option', num[e.key]);

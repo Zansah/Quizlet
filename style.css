@@ -722,7 +722,7 @@ body {
   color: var(--danger);
 }
 
-.quiz-option.disabled { cursor: default; pointer-events: none; }
+.quiz-option.disabled { cursor: default; }
 
 .opt-key {
   width: 24px;

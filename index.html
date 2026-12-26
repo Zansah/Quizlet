@@ -729,7 +729,7 @@ body {
   color: var(--danger);
 }
 
-.quiz-option.disabled { cursor: default; pointer-events: none; }
+.quiz-option.disabled { cursor: default; }
 
 .opt-key {
   width: 24px;
@@ -2006,12 +2006,55 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
  .learn-header{flex-wrap:wrap}
  .studio-top input{flex-basis:100%}
 }
+</style><style>
+/* V5.1: Independent audio controls, accessible answer hit targets, storage status. */
+.app-release{display:inline-flex;align-items:center;margin-left:6px;font-size:10px;font-weight:700;color:var(--text-muted);vertical-align:middle;letter-spacing:0}
+.storage-warning{position:sticky;top:0;z-index:20;display:flex;gap:12px;align-items:center;justify-content:center;background:var(--warn-light);color:var(--warn);font-size:13px;padding:10px 16px;border-bottom:1px solid var(--border);line-height:1.4}
+.storage-warning button{flex-shrink:0;color:inherit}
+.speech-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:40px;min-width:58px;flex-shrink:0;padding:0 9px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--primary);cursor:pointer;font-size:11px;font-weight:750;line-height:1;white-space:nowrap;touch-action:manipulation}
+.speech-button:hover{border-color:var(--primary);background:var(--primary-light)}
+.speech-button:active{transform:scale(.97)}
+.speech-button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.speech-lang{font-variant-numeric:tabular-nums;font-size:10px;letter-spacing:.015em}
+.speech-compact{height:36px;min-width:50px;padding:0 6px;gap:3px}
+.speech-compact svg{width:16px;height:16px;flex-shrink:0}
+.fc-scene{position:relative}
+.card-audio-corner{position:absolute;top:12px;right:12px;z-index:3}
+.preview-audio-corner{position:absolute;top:12px;left:12px;z-index:2}
+.preview-face{padding-top:52px}
+.prompt-audio{margin-top:12px;display:flex;gap:6px}
+.prompt-audio:empty{display:none}
+.audio-choice-row{display:flex;align-items:stretch;gap:7px;min-width:0}
+.audio-choice-row .quiz-option{flex:1 1 0;min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.audio-choice-row .speech-button{height:auto;min-height:44px}
+.quiz-option:not(:disabled):not(.disabled),.ls-opt:not(.locked),.ls-chip:not(.locked),.match-tile:not(.matched),.tf-btn:not(:disabled),.fc-btn,.fc-arrow{cursor:pointer;touch-action:manipulation}
+.quiz-option.disabled,.quiz-option:disabled{cursor:default;opacity:1}
+.quiz-feedback>.speech-button{display:flex;width:max-content;margin-top:9px}
+.term-audio-side{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;min-width:0}
+.term-audio-side>b,.term-audio-side>div:first-child{min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.term-row .term-audio-side .speech-lang{border:0;padding:0;white-space:nowrap}
+.term-definition{border-left:1px solid var(--border);padding-left:16px}
+.speech-settings-note{font-size:13px;color:var(--text-muted);margin:14px 0 18px}
+#modal-speech .form-label{display:block;margin-bottom:5px}
+#modal-speech .modal-actions{flex-wrap:wrap}
+#ls-body .quiz-prompt-card>.speech-button{margin-top:12px}
+@media(max-width:700px){
+ .storage-warning{align-items:flex-start;flex-wrap:wrap}
+ .term-row .term-audio-side{grid-column:1;gap:8px}
+ .term-row .term-definition{grid-row:2;grid-column:1;border-left:0;padding-left:0}
+ .term-row>.star-button{grid-column:2;grid-row:1/3;align-self:start}
+ .preview-nav{gap:10px;flex-wrap:wrap}
+ .audio-choice-row .speech-button{min-width:48px}
+ .card-audio-corner{top:10px;right:10px}
+ .learn-setup-footer{gap:9px}
+}
+
 </style></head>
 <body>
 
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo">
-      <span class="logo-text">Quizly</span>
+      <span class="logo-text">Quizly</span><span class="app-release" title="Quizly version 5.1">5.1</span>
     </div>
     <nav class="sidebar-nav">
       <span class="nav-section-label">Study</span>
@@ -2079,6 +2122,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
   </aside>
 
   <main class="main" id="main">
+    <div id="storage-warning" class="storage-warning hidden" role="status"><span>Browser storage is unavailable or full. Changes are kept in this tab only. Download a backup before closing.</span><button type="button" class="btn-outline" onclick="Advanced.backup()">Download backup</button></div>
 
     <!-- HOME -->
     <section class="page" id="page-tools"><div id="advanced-content"></div></section><section class="page" id="page-customtest"><div id="customtest-content"></div></section><section class="page active" id="page-home">
@@ -2115,7 +2159,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
         </div>
         <div class="header-actions">
           <button class="btn-ghost" onclick="ExportModal.open(App.activeSetId)">Export</button>
-          <button class="btn-ghost" onclick="FlashcardPage.shuffle()">Shuffle</button>
+          <button class="btn-ghost" onclick="CardAudio.openSettings()">Audio languages</button><button class="btn-ghost" onclick="FlashcardPage.shuffle()">Shuffle</button>
           <button class="btn-ghost" onclick="FlashcardPage.restart()">Restart</button>
         </div>
       </div>
@@ -2140,6 +2184,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
                 <p class="fc-text" id="fc-def-text"></p>
               </div>
             </div>
+            <div id="fc-audio" class="card-audio-corner"></div>
           </div>
         </div>
         <div class="fc-controls">
@@ -2181,7 +2226,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
         <button class="btn-ghost learn-back" id="learn-back" onclick="LearnPage.leave()">← Back to set</button>
         <div class="page-header learn-header">
           <div><h1 class="page-title">Learn</h1><p class="page-sub" id="learn-title"></p><p class="page-sub hidden" id="learn-sub"></p></div>
-          <div class="header-actions"><button class="btn-outline hidden" id="learn-settings" onclick="LearnPage.configure()">Settings</button><button class="btn-ghost hidden" id="learn-finish-early" onclick="LearnPage.finishEarly()">Finish session</button></div>
+          <div class="header-actions"><button type="button" class="btn-ghost" onclick="CardAudio.openSettings()">Audio languages</button><button class="btn-outline hidden" id="learn-settings" onclick="LearnPage.configure()">Settings</button><button class="btn-ghost hidden" id="learn-finish-early" onclick="LearnPage.finishEarly()">Finish session</button></div>
         </div>
         <div id="learn-setup" class="learn-panel">
           <h2>Customize your session</h2>
@@ -2209,7 +2254,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
             <div class="learn-question-meta"><span id="learn-step-label"></span><span id="learn-question-count"></span></div>
             <div class="quiz-prompt-card">
               <p class="quiz-prompt-label" id="learn-prompt-label"></p>
-              <p class="quiz-question" id="learn-question"></p>
+              <p class="quiz-question" id="learn-question"></p><div class="prompt-audio" id="learn-question-audio"></div>
             </div>
             <p id="learn-answer-label"></p>
             <div class="quiz-options" id="learn-options"></div>
@@ -2254,7 +2299,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
       <div id="quiz-active-section">
         <div class="quiz-prompt-card">
           <p class="quiz-prompt-label" id="quiz-q-label">Question 1</p>
-          <p class="quiz-question" id="quiz-question"></p>
+          <p class="quiz-question" id="quiz-question"></p><div class="prompt-audio" id="quiz-question-audio"></div>
         </div>
         <div class="quiz-options" id="quiz-options"></div>
         <div class="quiz-feedback hidden" id="quiz-feedback"></div>
@@ -2388,7 +2433,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
         </div>
         <div class="quiz-prompt-card">
           <p class="quiz-prompt-label" id="write-label">Type the term for:</p>
-          <p class="quiz-question" id="write-question"></p>
+          <p class="quiz-question" id="write-question"></p><div class="prompt-audio" id="write-question-audio"></div>
         </div>
         <div class="write-row">
           <input type="text" class="form-input" id="write-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type the term" aria-label="Your answer" />
@@ -2435,7 +2480,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
         </div>
         <div class="quiz-prompt-card">
           <p class="quiz-prompt-label">What is the term for:</p>
-          <p class="quiz-question" id="speed-question"></p>
+          <p class="quiz-question" id="speed-question"></p><div class="prompt-audio" id="speed-question-audio"></div>
         </div>
         <div class="quiz-options" id="speed-options"></div>
       </div>
@@ -2471,7 +2516,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
         </div>
         <div class="quiz-prompt-card">
           <p class="quiz-prompt-label" id="hm-label">Guess the term for:</p>
-          <p class="quiz-question" id="hm-clue"></p>
+          <p class="quiz-question" id="hm-clue"></p><div class="prompt-audio" id="hm-clue-audio"></div>
         </div>
         <div class="hm-stage">
           <svg class="hm-svg" id="hm-svg" viewBox="0 0 120 138" aria-hidden="true">
@@ -2529,11 +2574,11 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
         <div class="tf-card">
           <div class="tf-side">
             <p class="quiz-prompt-label">Term</p>
-            <p class="quiz-question" id="tf-term"></p>
+            <p class="quiz-question" id="tf-term"></p><div class="prompt-audio" id="tf-term-audio"></div>
           </div>
           <div class="tf-side">
             <p class="quiz-prompt-label">Definition</p>
-            <p class="tf-def" id="tf-def"></p>
+            <p class="tf-def" id="tf-def"></p><div class="prompt-audio" id="tf-def-audio"></div>
           </div>
         </div>
         <div class="tf-actions">
@@ -2627,6 +2672,15 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
   </main>
 
   <!-- MODAL -->
+  <div class="modal-overlay hidden" id="modal-speech" role="dialog" aria-modal="true" aria-labelledby="speech-settings-title" onclick="if(event.target===this)Modal.close('modal-speech')">
+    <div class="modal"><h2 class="modal-title" id="speech-settings-title">Pronunciation languages</h2>
+      <p class="modal-body" id="speech-set-name"></p>
+      <label class="form-label" for="speech-lang-term">Term language</label><select id="speech-lang-term" class="form-input"></select>
+      <label class="form-label" for="speech-lang-definition" style="margin-top:12px">Definition language</label><select id="speech-lang-definition" class="form-input"></select>
+      <p class="speech-settings-note">Auto estimates the language of each side. Choose French or English explicitly if the set is reversed or contains ambiguous words. Audio uses voices installed on your device.</p>
+      <div class="modal-actions"><button type="button" class="btn-outline" onclick="Modal.close('modal-speech')">Cancel</button><button type="button" class="btn-primary" onclick="CardAudio.saveSettings()">Save languages</button></div>
+    </div>
+  </div>
   <div class="modal-overlay hidden" id="modal-delete">
     <div class="modal">
       <h3 class="modal-title">Delete Set</h3>
@@ -2765,25 +2819,45 @@ const DB = (() => {
 
   /* ---- Internal helpers ---- */
 
+  const pending = new Map();
+  function storageWarning() {
+    const el=typeof document!=='undefined'&&document.getElementById('storage-warning');
+    if(el) el.classList.toggle('hidden',pending.size===0);
+  }
   function read(key) {
     try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : null;
+      const raw = pending.has(key) ? pending.get(key) : localStorage.getItem(key);
+      return raw != null ? JSON.parse(raw) : null;
     } catch (e) {
-      console.error('[DB] read error', key, e);
+      console.warn('[DB] read error', key, e);
       return null;
     }
   }
-
   function write(key, value) {
+    const raw=JSON.stringify(value);
     try {
-      localStorage.setItem(key, JSON.stringify(value));
+      localStorage.setItem(key,raw);
+      if(pending.delete(key)) storageWarning();
       return true;
     } catch (e) {
-      console.error('[DB] write error', key, e);
+      // Keep the latest answer history usable in this tab even when storage is full,
+      // unavailable, or temporarily blocked. Export backup includes these writes.
+      pending.set(key,raw); storageWarning();
       return false;
     }
   }
+  function remove(key) {
+    try {localStorage.removeItem(key);pending.delete(key);storageWarning();return true}
+    catch {pending.set(key,null);storageWarning();return false}
+  }
+  function exportData() {
+    let data={};
+    try {for(const key of Object.keys(localStorage))if(key.startsWith('quizly_'))data[key]=localStorage.getItem(key)}catch{}
+    for(const [key,raw] of pending)if(raw===null)delete data[key];else data[key]=raw;
+    return data;
+  }
+  const isRecord=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+  const safeCount=x=>Number.isFinite(Number(x))?Math.max(0,Number(x)):0;
 
   function uuid() {
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
@@ -2965,43 +3039,46 @@ const DB = (() => {
 
   const Progress = {
     forSet(setId) {
-      const all = read(KEYS.PROGRESS) || {};
-      return all[setId] || { cards: {}, sessionAccuracy: [] };
+      const all = read(KEYS.PROGRESS);
+      const raw=isRecord(all)&&isRecord(all[setId])?all[setId]:{};
+      return {...raw,cards:isRecord(raw.cards)?raw.cards:{},sessionAccuracy:Array.isArray(raw.sessionAccuracy)?raw.sessionAccuracy:[]};
     },
 
     _save(setId, data) {
-      const all = read(KEYS.PROGRESS) || {};
-      all[setId] = data;
-      write(KEYS.PROGRESS, all);
+      const stored=read(KEYS.PROGRESS);
+      const all=isRecord(stored)?stored:{};
+      all[setId]=data;
+      return write(KEYS.PROGRESS, all);
     },
 
-    recordCard(setId, cardId, correct) {
-      const p = this.forSet(setId);
-      if (!p.cards) p.cards = {};
-      if (!p.cards[cardId]) p.cards[cardId] = { correct: 0, incorrect: 0, lastSeen: null, mastered: false };
-      const c = p.cards[cardId];
+    recordCard(setId, cardId, correct, options={}) {
+      if (!setId || !cardId) return false;
+      const p=this.forSet(setId);
+      const previous=isRecord(p.cards[cardId])?p.cards[cardId]:{};
+      const c={...previous,correct:safeCount(previous.correct),incorrect:safeCount(previous.incorrect)};
       if (correct) c.correct++; else c.incorrect++;
-      c.lastSeen = now();
-      // Mastered = 3+ correct with accuracy >= 80%
-      const total = c.correct + c.incorrect;
-      c.mastered = (c.correct >= 3) && (c.correct / total >= 0.8);
-      this._save(setId, p);
-      // Update global meta
+      c.lastSeen=now();
+      const total=c.correct+c.incorrect;
+      c.mastered=c.correct>=3&&c.correct/total>=0.8;
+      // Update review scheduling in the same write as the answer, not by rereading
+      // a potentially failed storage write. Invalid legacy interval values are safe.
+      if (!correct || options.schedule!==false) {
+        const interval=Math.min(30,safeCount(previous.interval));
+        c.interval=correct?Math.min(30,interval?interval*2:1):0;
+        c.nextReview=new Date(Date.now()+c.interval*86400000).toISOString();
+      }
+      p.cards[cardId]=c;
+      const saved=this._save(setId,p);
       Meta.incrementCardsStudied();
+      return saved;
     },
 
     recordSession(setId, correct, total) {
-      const p = this.forSet(setId);
-      if (!p.sessionAccuracy) p.sessionAccuracy = [];
-      p.sessionAccuracy.push({
-        date: todayStr(),
-        correct,
-        total,
-        pct: total > 0 ? Math.round((correct / total) * 100) : 0,
-      });
-      // Keep last 20 sessions per set
-      if (p.sessionAccuracy.length > 20) p.sessionAccuracy = p.sessionAccuracy.slice(-20);
-      this._save(setId, p);
+      if(!setId)return false;
+      const p=this.forSet(setId);
+      p.sessionAccuracy.push({date:todayStr(),correct,total,pct:total>0?Math.round(correct/total*100):0});
+      if(p.sessionAccuracy.length>20)p.sessionAccuracy=p.sessionAccuracy.slice(-20);
+      return this._save(setId,p);
     },
 
     masteryForSet(setId) {
@@ -3024,8 +3101,8 @@ const DB = (() => {
     globalAccuracy() {
       const all = read(KEYS.PROGRESS) || {};
       let total = 0, count = 0;
-      Object.values(all).forEach(p => {
-        if (p.sessionAccuracy && p.sessionAccuracy.length) {
+      Object.values(isRecord(all)?all:{}).forEach(p => {
+        if (p&&Array.isArray(p.sessionAccuracy)&&p.sessionAccuracy.length) {
           p.sessionAccuracy.slice(-5).forEach(s => { total += s.pct; count++; });
         }
       });
@@ -3037,7 +3114,7 @@ const DB = (() => {
 
   const Sessions = {
     all() {
-      return read(KEYS.SESSIONS) || [];
+      const data=read(KEYS.SESSIONS);return Array.isArray(data)?data:[];
     },
 
     log(setId, mode, correct, total, durationMs) {
@@ -3070,22 +3147,20 @@ const DB = (() => {
 
   const Meta = {
     get() {
-      return read(KEYS.META) || {
-        streak: 0, bestStreak: 0, lastStudyDate: null, totalCardsStudied: 0,
-      };
+      const data=read(KEYS.META);return {streak:0,bestStreak:0,lastStudyDate:null,totalCardsStudied:0,...(isRecord(data)?data:{})};
     },
 
     _save(m) { write(KEYS.META, m); },
 
     incrementCardsStudied() {
       const m = this.get();
-      m.totalCardsStudied = (m.totalCardsStudied || 0) + 1;
+      m.totalCardsStudied = safeCount(m.totalCardsStudied) + 1;
       this._save(m);
     },
 
     addXp(n) {
       const m = this.get();
-      m.totalXp = (m.totalXp || 0) + n;
+      m.totalXp = safeCount(m.totalXp) + n;
       this._save(m);
       return m.totalXp;
     },
@@ -3096,11 +3171,11 @@ const DB = (() => {
       if (m.lastStudyDate === today) return; // already counted today
       const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
       if (m.lastStudyDate === yesterday) {
-        m.streak = (m.streak || 0) + 1;
+        m.streak = safeCount(m.streak) + 1;
       } else if (m.lastStudyDate !== today) {
         m.streak = 1;
       }
-      m.bestStreak = Math.max(m.streak, m.bestStreak || 0);
+      m.bestStreak = Math.max(m.streak, safeCount(m.bestStreak));
       m.lastStudyDate = today;
       this._save(m);
     },
@@ -3129,7 +3204,7 @@ const DB = (() => {
   };
 
   /* ---- Public API ---- */
-  return { init, Sets, Progress, Sessions, Meta, Scores, _uuid: uuid };
+  return { init, Sets, Progress, Sessions, Meta, Scores, _uuid: uuid, getValue:read, setValue:write, removeValue:remove, exportData };
 
 })();
 /* ============================================
@@ -3167,9 +3242,7 @@ const Utils = {
   // Build multiple-choice options for a card from a set
   buildOptions(cards, correctCard, field, count = 4) {
     const correct = correctCard[field];
-    const pool = cards
-      .filter(c => c.id !== correctCard.id)
-      .map(c => c[field]);
+    const pool = [...new Set(cards.filter(c=>c.id!==correctCard.id).map(c=>c[field]))].filter(value=>value!==correct);
     const distractors = Utils.shuffle(pool).slice(0, count - 1);
     return Utils.shuffle([correct, ...distractors]);
   },
@@ -3382,8 +3455,11 @@ const App = {
     // Update active set if provided
     if (setId !== undefined) this.activeSetId = setId;
 
-    // Stop timers on the page we're leaving
+    // Stop timers, speech and stale overlays on the page we're leaving.
     this._leave(this.currentPage);
+    Speech.cancel();
+    document.querySelectorAll('.modal-overlay:not(.hidden)').forEach(m=>m.classList.add('hidden'));
+    document.getElementById('ls-leave')?.classList.add('hidden');
 
     // Hide all pages
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -3649,6 +3725,7 @@ const FlashcardPage = {
     document.getElementById('fc-def-text').textContent  = card.definition;
     document.getElementById('fc-inner').classList.remove('flipped');
     this._flipped = false;
+    Speech.cancel();CardAudio.flash();
 
     const verdicts = Object.values(this._marks);
     const known    = verdicts.filter(v => v === true).length;
@@ -3675,6 +3752,7 @@ const FlashcardPage = {
     if (!this._studying) return;
     this._flipped = !this._flipped;
     document.getElementById('fc-inner').classList.toggle('flipped', this._flipped);
+    CardAudio.flash();
   },
 
   next() {
@@ -3811,17 +3889,16 @@ const LearnPage = {
   },
   read() {
     try {
-      const s = JSON.parse(localStorage.getItem(this.storageKey()) || 'null');
+      const s = DB.getValue(this.storageKey());
       if (!s || s.version !== 1 || s.revision !== this.revision || !s.ids?.length || !s.ids.every(id=>this.cardsById.has(id)) || !s.queue?.length || !s.queue.every(id=>s.ids.includes(id)) || !s.config || !s.stage || !Array.isArray(s.missed) || !['question','round'].includes(s.phase) || s.index<0 || s.index>=s.queue.length) return null;
       return s;
     } catch { return null; }
   },
   persist() {
     if (!this.state || this.state.phase==='done') return;
-    try { localStorage.setItem(this.storageKey(), JSON.stringify(this.state)); }
-    catch { if (!this._warned) { this._warned=true; Toast.show('Learn progress could not be saved locally.'); } }
+    DB.setValue(this.storageKey(),this.state);
   },
-  clear() { try { localStorage.removeItem(this.storageKey()); } catch {} },
+  clear() { DB.removeValue(this.storageKey()); },
   init() {
     this.set=DB.Sets.get(App.activeSetId);
     if (!this.set?.cards.length) { Studio.reviewOnly=false; App.navigate('sets'); return; }
@@ -3837,7 +3914,7 @@ const LearnPage = {
     if (this.state) { this.showSession(); this.state.phase==='round'?this.renderRound():this.renderQuestion(); Toast.show('Resumed your saved Learn session.'); return; }
     this.clear();
     let pref={...this.defaults};
-    try { pref={...pref,...JSON.parse(localStorage.getItem('quizly_learn_preferences')||'{}')}; } catch {}
+    pref={...pref,...(DB.getValue('quizly_learn_preferences')||{})};
     this.showSetup({...pref,scope:review?'due':'all'});
   },
   cardsFor(scope) {
@@ -3873,7 +3950,7 @@ const LearnPage = {
     const progress=DB.Progress.forSet(this._setId).cards||{};
     const ordered=Utils.shuffle(selected).sort((a,b)=>((progress[b.id]?.incorrect||0)-(progress[b.id]?.correct||0))-((progress[a.id]?.incorrect||0)-(progress[a.id]?.correct||0)));
     const cardIds=ordered.map(c=>c.id);
-    try { localStorage.setItem('quizly_learn_preferences',JSON.stringify(config)); } catch {}
+    DB.setValue('quizly_learn_preferences',config);
     this.state={version:1,revision:this.revision,config,ids:cardIds,queue:cardIds.slice(),index:0,stage:Object.fromEntries(cardIds.map(id=>[id,0])),round:1,correct:0,wrong:0,missed:[],phase:'question',feedback:null,question:null,elapsed:0};
     this.showSession(); this.renderQuestion();
   },
@@ -3916,13 +3993,14 @@ const LearnPage = {
     this.el('learn-question-count').textContent='Question '+(s.index+1)+' of '+s.queue.length;
     this.el('learn-prompt-label').textContent=s.config.direction==='term'?'Definition':'Term';
     this.el('learn-question').textContent=q.prompt;
+    Speech.cancel();CardAudio.mount('learn-question-audio',q.prompt,s.config.direction==='term'?'definition':'term',this.set);
     this.el('learn-answer-label').textContent=q.type==='choice'?'Choose the matching '+s.config.direction+'.':'Write the matching '+s.config.direction+'.';
     const box=this.el('learn-options'); box.replaceChildren(); box.classList.toggle('learn-choice-grid',q.type==='choice');
     if (q.type==='choice') q.options.forEach((v,i)=>{
       const b=document.createElement('button'); b.type='button'; b.className='quiz-option'; b.dataset.answer=v;
       const k=document.createElement('span'); k.className='opt-key'; k.textContent=i+1;
       const t=document.createElement('span'); t.className='learn-option-text'; t.textContent=v; b.append(k,t);
-      b.onclick=()=>this.answer(v); box.append(b);
+      b.addEventListener('click',()=>this.answer(v)); box.append(CardAudio.choice(b,v,s.config.direction,this.set));
     });
     else {
       const form=document.createElement('form'); form.className='learn-answer-form';
@@ -3958,22 +4036,17 @@ const LearnPage = {
       if(!s.missed.includes(c.id)) s.missed.push(c.id);
     }
     s.elapsed+=Math.max(0,Date.now()-(this._questionStart||Date.now()));
-    // Retain established history, but do not move a card's review date forward on the
-    // preliminary recognition step; only completed recall earns the next interval.
-    const prev=DB.Progress.forSet(this._setId).cards?.[c.id];
-    DB.Progress.recordCard(this._setId,c.id,ok);
-    if(ok&&s.stage[c.id]!==2) {
-      const p=DB.Progress.forSet(this._setId),stat=p.cards[c.id];
-      stat.interval=prev?.interval||0; stat.nextReview=prev?.nextReview||new Date().toISOString();
-      DB.Progress._save(this._setId,p);
-    }
-    DB.Meta.recordStudyDay(); App._updateStreak();
+    // Update the UI state before optional persistence. Recognition is not a
+    // completed review; written recall advances the spaced interval.
     s.feedback={value,ok,close};
+    DB.Progress.recordCard(this._setId,c.id,ok,{schedule:s.stage[c.id]===2});
+    DB.Meta.recordStudyDay(); App._updateStreak();
     this.persist(); this.updateProgress(); this.renderFeedback(true);
   },
   renderFeedback(focus) {
     const s=this.state,q=s.question,f=s.feedback,key=x=>this.answerKey(x,q.strict);
     this.el('learn-options').querySelectorAll('button').forEach(b=>{
+      if(b.classList.contains('speech-button'))return;
       b.disabled=true;
       if(b.classList.contains('quiz-option')) {
         const isRight=q.valid.some(a=>key(a)===key(b.dataset.answer));
@@ -3987,12 +4060,12 @@ const LearnPage = {
     const title=document.createElement('strong'); title.textContent=f.ok?(f.close?'Accepted — close match':'Correct!'):(f.value===null?'Keep practicing':'Not quite');
     const detail=document.createElement('div');
     detail.textContent=f.ok&&!f.close?(s.stage[this.card.id]===2?'Mastered for this session.':'Great — written recall is next.'):'Correct answer: '+q.answer;
-    fb.append(title,detail);
+    fb.append(title,detail,CardAudio.button(q.answer,s.config.direction,this.set));
     if(q.valid.length>1) { const alt=document.createElement('div'); alt.textContent='Also accepted: '+q.valid.filter(a=>key(a)!==key(q.answer)).join(' · '); fb.append(alt); }
     if(!f.ok) { const again=document.createElement('div'); again.textContent='This card will return next round.'; fb.append(again); }
     this.el('learn-skip-btn').classList.add('hidden');
     this.el('learn-key-hint').textContent='Enter to continue';
-    const next=this.el('learn-next-btn'); next.textContent=s.index===s.queue.length-1?'See round results':'Continue'; next.classList.remove('hidden');
+    const next=this.el('learn-next-btn'); next.disabled=false; next.textContent=s.index===s.queue.length-1?'See round results':'Continue'; next.classList.remove('hidden');
     if(focus) next.focus({preventScroll:true});
   },
   next() {
@@ -4096,20 +4169,21 @@ const QuizPage = {
     document.getElementById('quiz-progress-text').textContent   = (this._index + 1) + ' / ' + total;
     document.getElementById('quiz-q-label').textContent         = 'Question ' + (this._index + 1);
     document.getElementById('quiz-question').textContent        = q.prompt;
+    Speech.cancel();CardAudio.mount('quiz-question-audio',q.prompt,'term',this._setId);
 
     const container = document.getElementById('quiz-options');
     container.innerHTML = '';
     const keys = ['A', 'B', 'C', 'D'];
     q.options.forEach((opt, i) => {
       const btn = document.createElement('button');
-      btn.className = 'quiz-option' + (answered !== null ? ' disabled' : '');
+      btn.type='button'; btn.className = 'quiz-option' + (answered !== null ? ' disabled' : ''); btn.disabled=answered!==null;
       btn.innerHTML = `<span class="opt-key">${keys[i]}</span>${_esc(opt)}`;
       if (answered !== null) {
         if (opt === q.correct)               btn.classList.add('correct');
         else if (opt === answered && opt !== q.correct) btn.classList.add('wrong');
       }
       btn.addEventListener('click', () => this._select(opt));
-      container.appendChild(btn);
+      container.appendChild(CardAudio.choice(btn,opt,'definition',this._setId));
     });
 
     const fb = document.getElementById('quiz-feedback');
@@ -4230,13 +4304,19 @@ const MatchPage = {
     const grid = document.getElementById('match-grid');
     grid.innerHTML = '';
     this._tiles.forEach(t => {
-      const div = document.createElement('div');
-      div.className   = 'match-tile';
+      const div = document.createElement('button');
+      div.type='button'; div.className = 'match-tile';
       div.id          = 'mt-' + t.id;
       div.textContent = t.text;
       div.dataset.id     = t.id;
       div.dataset.pairid = t.pairId;
       div.addEventListener('click', () => this._click(t.id, t.pairId, div));
+      if(typeof window!=='undefined'&&window.matchMedia?.('(pointer: fine)').matches){
+        div.draggable=true;
+        div.addEventListener('dragstart',e=>{if(div.classList.contains('matched')){e.preventDefault();return}e.dataTransfer.setData('text/plain',t.id);this._startTimer()});
+        div.addEventListener('dragover',e=>e.preventDefault());
+        div.addEventListener('drop',e=>{e.preventDefault();const from=this._tiles.find(x=>x.id===e.dataTransfer.getData('text/plain'));if(!from||from.id===t.id)return;const el=document.getElementById('mt-'+from.id);if(!el||el.classList.contains('matched')||div.classList.contains('matched'))return;if(this._selected)this._selected.el.classList.remove('selected');this._selected=null;this._click(from.id,from.pairId,el);this._click(t.id,t.pairId,div)});
+      }
       grid.appendChild(div);
     });
   },
@@ -4346,6 +4426,7 @@ const WritePage = {
     document.getElementById('write-label').textContent =
       q.missed.has(card.id) ? 'Try again — type the term for:' : 'Type the term for:';
     document.getElementById('write-question').textContent = card.definition;
+    Speech.cancel();CardAudio.mount('write-question-audio',card.definition,'definition',this._set);
 
     const input = document.getElementById('write-input');
     input.value = '';
@@ -4387,6 +4468,7 @@ const WritePage = {
     fb.textContent = ok
       ? (close ? 'Correct — mind the spelling: ' + this._card.term : 'Correct!')
       : 'The answer was: ' + this._card.term;
+    fb.append(CardAudio.button(this._card.term,'term',this._set));
 
     document.getElementById('write-check').classList.add('hidden');
     document.getElementById('write-skip').classList.add('hidden');
@@ -4502,6 +4584,7 @@ const SpeedPage = {
     const card = this._draw();
     this._card = card; this._last = card.id; this._locked = false;
     document.getElementById('speed-question').textContent = card.definition;
+    Speech.cancel();CardAudio.mount('speed-question-audio',card.definition,'definition',this._set);
 
     const all  = this._set.cards;
     const opts = Utils.buildOptions(all, card, 'term', Math.min(4, all.length));
@@ -4510,11 +4593,11 @@ const SpeedPage = {
     const keys = ['A', 'B', 'C', 'D'];
     opts.forEach((opt, i) => {
       const btn = document.createElement('button');
-      btn.className = 'quiz-option';
+      btn.type='button'; btn.className = 'quiz-option';
       btn.dataset.val = opt;
       btn.innerHTML = `<span class="opt-key">${keys[i]}</span>${_esc(opt)}`;
       btn.addEventListener('click', () => this._pick(opt));
-      box.appendChild(btn);
+      box.appendChild(CardAudio.choice(btn,opt,'term',this._set));
     });
   },
 
@@ -4527,7 +4610,7 @@ const SpeedPage = {
     DB.Progress.recordCard(this._set.id, card.id, ok);
 
     document.querySelectorAll('#speed-options .quiz-option').forEach(b => {
-      b.classList.add('disabled');
+      b.classList.add('disabled'); b.disabled=true;
       if (b.dataset.val === card.term) b.classList.add('correct');
       else if (b.dataset.val === opt)  b.classList.add('wrong');
     });
@@ -4641,6 +4724,7 @@ const HangmanPage = {
     document.getElementById('hm-label').textContent =
       q.missed.has(card.id) ? 'Try again — guess the term for:' : 'Guess the term for:';
     document.getElementById('hm-clue').textContent = card.definition;
+    Speech.cancel();CardAudio.mount('hm-clue-audio',card.definition,'definition',this._set);
     document.getElementById('hm-feedback').className = 'quiz-feedback hidden';
     document.getElementById('hm-hint').classList.remove('hidden');
     document.getElementById('hm-giveup').classList.remove('hidden');
@@ -4775,6 +4859,7 @@ const TFPage = {
 
     document.getElementById('tf-term').textContent = card.term;
     document.getElementById('tf-def').textContent  = shown;
+    Speech.cancel();CardAudio.mount('tf-term-audio',card.term,'term',this._set);CardAudio.mount('tf-def-audio',shown,'definition',this._set);
     ['tf-true', 'tf-false'].forEach(id => { const b = document.getElementById(id); b.className = 'tf-btn'; b.disabled = false; });
     document.getElementById('tf-feedback').className = 'quiz-feedback hidden';
     document.getElementById('tf-next').classList.add('hidden');
@@ -4836,7 +4921,7 @@ const Speech = {
 
   load(cb) {
     if (!this.ok()) { cb([]); return; }
-    const grab = () => { this._voices = window.speechSynthesis.getVoices() || []; return this._voices.length; };
+    const grab = () => { try{this._voices=window.speechSynthesis.getVoices()||[]}catch{this._voices=[]}return this._voices.length; };
     if (grab()) { cb(this._voices); return; }
     let done = false;
     const fin = () => { if (done) return; done = true; grab(); cb(this._voices); };
@@ -4859,29 +4944,158 @@ const Speech = {
   },
 
   voiceFor(tag) {
-    if (!tag) return null;
-    const base = tag.split(/[-_]/)[0].toLowerCase();
-    return this._voices.find(v => v.lang === tag) ||
-           this._voices.find(v => (v.lang || '').split(/[-_]/)[0].toLowerCase() === base) || null;
+    if(!tag)return null;
+    const normalize=t=>String(t||'').replace(/_/g,'-').toLowerCase();
+    const target=normalize(tag),base=target.split('-')[0];
+    const candidates=this._voices.filter(v=>normalize(v.lang).split('-')[0]===base);
+    return candidates.find(v=>normalize(v.lang)===target&&v.localService)||
+      candidates.find(v=>normalize(v.lang)===target)||candidates.find(v=>v.localService)||candidates[0]||null;
   },
 
-  speak(text, tag, rate = 1) {
-    if (!this.ok() || !tag) return;
-    try {
-      const synth = window.speechSynthesis;
-      synth.cancel();
-      const u = new window.SpeechSynthesisUtterance(text);
-      const v = this.voiceFor(tag);
-      if (v) u.voice = v;
-      u.lang = tag;
-      u.rate = rate;
-      synth.speak(u);
-    } catch (e) { /* ignore */ }
+  speak(text,tag,rate=1){this.sequence([{text,tag,rate}]);},
+
+  sequence(parts){
+    if(!this.ok()){Toast.show('Audio is unavailable in this browser. Try Safari or Chrome with speech voices installed.','error');return}
+    this.cancel();const token=this._token;
+    const synth=window.speechSynthesis;
+    const list=parts.filter(p=>String(p.text||'').trim()&&p.tag);
+    if(!list.length)return;
+    const play=index=>{
+      if(token!==this._token||index>=list.length)return;
+      const part=list[index],voice=this.voiceFor(part.tag);
+      if(!voice){Toast.show('No '+(part.tag.startsWith('fr')?'French':part.tag.startsWith('en')?'English':part.tag)+' voice is available. Enable that speech voice in your device settings.','error',4200);return}
+      try{
+        const u=new window.SpeechSynthesisUtterance(String(part.text));
+        u.voice=voice;u.lang=voice.lang||part.tag;u.rate=part.rate||0.9;
+        this._utterance=u;
+        u.onend=()=>{if(token===this._token){this._utterance=null;play(index+1)}};
+        u.onerror=e=>{if(token===this._token&&!['canceled','interrupted'].includes(e.error)){this._utterance=null;Toast.show('Could not play this voice. Check your device speech settings.','error')}};
+        synth.speak(u);
+      }catch{Toast.show('Could not play audio. Check your device speech settings.','error')}
+    };
+    try{this._voices=synth.getVoices()||[]}catch{}
+    if(this._voices.length)play(0);else this.load(()=>play(0));
   },
 
   cancel() {
-    try { if (this.ok()) window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+    this._token=(this._token||0)+1;this._utterance=null;
+    try { if (this.ok()) window.speechSynthesis.cancel(); } catch (e) {}
   },
+};
+
+/* Card pronunciation: set-level language direction avoids mispronouncing shared
+   spellings (chat, pain, date, etc.). Auto is educated inference, not a translator. */
+const CardAudio = {
+  icon:'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg>',
+  cache:new Map(),
+  labels:{'fr-FR':'French (France)','en-US':'English (US)','auto':'Auto'},
+  fr:new Set('bonjour salut bonsoir bonne merci oui non comment allez vous allez-vous ça ca bien mal très beaucoup demain hier aujourd’hui aujourd hui maintenant bienvenue bientôt pardon monsieur madame mademoiselle enchanté enchantée au revoir à avec sans pour dans chez nous vous ils elles je tu il elle un une des du de le la les est sont être avoir suis êtes avez peux peux-tu voudrais voulez veux quand quel quelle pourquoi où combien bon bonne soir matin journée nuit frère sœur croissant magasin restaurant eau pain rouge bleu vert blanc noir petit grand nouveau nouvelle anniversaire serviette limonade française français parle apprends apprendre manger boire heureux heure bonjour merci bonsoir salut adieux salutations'.split(/\s+/)),
+  en:new Set('hello hi hey goodbye thanks thank please welcome yes no how what which who when where why are is am was were be being been the this that these those your you yours my mine our we they them he she it its i me a an and or but not very much good morning afternoon evening night day tomorrow yesterday today see later soon nice meet have has had want would could can should do does did for with without from into about there here english french speak learn family brother sister store water bread red blue green white black small big new birthday towel lemonade restaurant summer winter spring fall formal informal singular plural masculine feminine polite familiar'.split(/\s+/)),
+  score(text){
+    const words=String(text||'').toLowerCase().normalize('NFC').match(/[\p{L}]+(?:[-’'][\p{L}]+)*/gu)||[];
+    let fr=0,en=0;
+    for(const w of words){
+      if(this.fr.has(w)&&!this.en.has(w))fr+=2;
+      if(this.en.has(w)&&!this.fr.has(w))en+=2;
+      if(/[àâçéèêëîïôùûüÿœæ]/u.test(w))fr+=3;
+      if(/^(?:[jlmdnstc]|qu)['’]/u.test(w))fr+=2;
+    }
+    return {fr:Math.min(12,fr),en:Math.min(12,en)};
+  },
+  set(value){return typeof value==='object'&&value?value:DB.Sets.get(value||App.activeSetId)},
+  inferred(value){
+    const set=this.set(value);if(!set)return {term:'en-US',definition:'en-US'};
+    const k=set.id+':'+set.updatedAt+':'+set.title;
+    if(this.cache.has(k))return this.cache.get(k);
+    const sums={term:0,definition:0};
+    for(const c of set.cards)for(const f of ['term','definition']){const t=this.score(c[f]);sums[f]+=t.fr-t.en;}
+    const title=this.score(set.title+' '+set.description);
+    const hint=/\b(?:french|français|francais|française|salutations|adieux|vocabulaire)\b/i.test(set.title+' '+set.description)||title.fr-title.en>=3;
+    let term=sums.term>0?'fr-FR':'en-US',definition=sums.definition>0?'fr-FR':'en-US';
+    // In an explicitly French set, infer reverse direction if the definition side
+    // is more French; otherwise the usual French term / English definition.
+    if(hint&&term===definition&&term==='en-US'){
+      if(sums.definition>sums.term)definition='fr-FR';else term='fr-FR';
+    }
+    if(sums.term===0&&sums.definition>0)term='en-US';
+    if(sums.definition===0&&sums.term>0)definition='en-US';
+    const result={term,definition};
+    if(this.cache.size>80)this.cache.clear();this.cache.set(k,result);return result;
+  },
+  config(value){
+    const set=this.set(value),all=DB.getValue('quizly_speech_languages')||{},c=all[set?.id]||{};
+    return {term:this.labels[c.term]?c.term:'auto',definition:this.labels[c.definition]?c.definition:'auto'};
+  },
+  language(value,field,text){
+    const set=this.set(value),c=this.config(set);
+    if(c[field]&&c[field]!=='auto')return c[field];
+    return this.inferred(set)[field]||'en-US';
+  },
+  label(tag){return this.labels[tag]||tag},
+  parts(text,field,set){
+    const tag=this.language(set,field,text);
+    // Keep ambiguous vocabulary in the chosen column language, but speak common
+    // English usage annotations with an English voice instead of a French accent.
+    return String(text||'').split(/(\((?:formal|informal|singular|plural|masculine|feminine|polite|familiar)(?:[, /;]+(?:formal|informal|singular|plural|masculine|feminine|polite|familiar))*\))/gi)
+      .filter(t=>t.trim()).map(t=>({text:t.trim(),tag:/^\((?:formal|informal|singular|plural|masculine|feminine|polite|familiar)\b/i.test(t)?'en-US':tag,rate:0.9}));
+  },
+  button(text,field,setValue,options={}){
+    const set=this.set(setValue),b=document.createElement('button');
+    b.type='button';b.className='speech-button'+(options.compact?' speech-compact':'');
+    b.dataset.speechField=field;b.dataset.speechSet=set?.id||'';
+    const paint=()=>{
+      const lang=this.language(set,field,text);
+      b.innerHTML=this.icon+'<span class="speech-lang">'+(lang==='fr-FR'?'FR':'EN')+'</span>';
+      b.title='Listen — '+this.label(lang);
+      b.setAttribute('aria-label','Listen to '+field+' in '+this.label(lang));
+    };
+    b._paintSpeech=paint;paint();
+    b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();Speech.sequence(this.parts(text,field,set));});
+    return b;
+  },
+  mount(host,text,field,set,options={}){
+    const el=typeof host==='string'?document.getElementById(host):host;
+    if(el)el.replaceChildren(this.button(text,field,set,options));
+  },
+  choice(answer,text,field,set){
+    const row=document.createElement('div');row.className='audio-choice-row';
+    row.append(answer,this.button(text,field,set,{compact:true}));return row;
+  },
+  both(card,set){
+    if(!card)return;
+    Speech.sequence([...this.parts(card.term,'term',set),...this.parts(card.definition,'definition',set)]);
+  },
+  openSettings(){
+    const set=this.set(App.activeSetId);if(!set)return;
+    this.settingId=set.id;
+    const c=this.config(set),auto=this.inferred(set);
+    document.getElementById('speech-set-name').textContent=set.title;
+    for(const f of ['term','definition']){
+      const el=document.getElementById('speech-lang-'+f);
+      el.innerHTML='<option value="auto">Auto ('+this.label(auto[f])+')</option><option value="fr-FR">French (France)</option><option value="en-US">English (US)</option>';
+      el.value=c[f];
+    }
+    Modal.open('modal-speech');
+  },
+  saveSettings(){
+    const id=this.settingId;if(!id)return;
+    const all=DB.getValue('quizly_speech_languages')||{};
+    all[id]={term:document.getElementById('speech-lang-term').value,definition:document.getElementById('speech-lang-definition').value};
+    DB.setValue('quizly_speech_languages',all);Speech.cancel();
+    document.querySelectorAll('.speech-button').forEach(b=>b._paintSpeech?.());
+    Modal.close('modal-speech');Toast.show('Pronunciation languages updated.','success');
+  },
+  flash(){
+    const c=FlashcardPage._cards[FlashcardPage._index];
+    if(c)this.mount('fc-audio',FlashcardPage._flipped?c.definition:c.term,FlashcardPage._flipped?'definition':'term',FlashcardPage._setId);
+  },
+  detail(set,card){
+    if(card)this.mount('detail-audio',Studio.flipped?card.definition:card.term,Studio.flipped?'definition':'term',set);
+    document.querySelectorAll('#detail-content [data-audio-field]').forEach(el=>{
+      const c=set.cards[Number(el.dataset.cardIndex)],f=el.dataset.audioField;
+      if(c)this.mount(el,c[f],f,set,{compact:true});
+    });
+  }
 };
 
 /* ============================================
@@ -4982,8 +5196,9 @@ const LessonPage = {
     }
     sel.disabled = false;
     note.textContent = 'Pick the language your terms are written in to add listening exercises. Leave it Off to skip them.';
-    const saved = this._pref('lang');
-    if (saved && langs.some(l => l.tag === saved)) sel.value = saved;
+    const saved = this._pref('lang_'+this._set.id);
+    const preferred=Speech.voiceFor(CardAudio.language(this._set,'term'));
+    if(saved==='')sel.value='';else if(saved&&langs.some(l=>l.tag===saved))sel.value=saved;else if(preferred)sel.value=preferred.lang;
   },
 
   /* ---------- building the lesson ---------- */
@@ -4993,7 +5208,7 @@ const LessonPage = {
     const set = this._set;
     const len = parseInt(document.getElementById('ls-length').value, 10) || 12;
     const lang = document.getElementById('ls-lang').value;
-    this._pref('lang', lang);
+    this._pref('lang_'+this._set.id, lang);
     this._lang = lang && Speech.voiceFor(lang) ? lang : '';
 
     this._queue    = this._build(len);
@@ -5141,7 +5356,8 @@ const LessonPage = {
     const c = this._el('div', 'quiz-prompt-card');
     c.appendChild(this._el('p', 'quiz-prompt-label', label));
     c.appendChild(this._el('p', 'quiz-question', text));
-    if (speak && this._lang) c.appendChild(this._speakBtn(speak));
+    const field=label==='Definition'?'definition':'term';
+    c.appendChild(CardAudio.button(text,field,this._set));
     return c;
   },
 
@@ -5732,7 +5948,7 @@ const CreatePage = {
     }
 
     App.activeSetId = set.id;
-    Studio.open(set.id);
+    CardAudio.cache.clear();Studio.open(set.id);
   },
 
   cancel() {
@@ -6176,11 +6392,12 @@ document.addEventListener('keydown', e => {
 
   const tag = e.target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.repeat) return;
 
   const page  = App.currentPage;
-  const onBtn = tag === 'BUTTON';
-  const click = (sel, i) => { const els = document.querySelectorAll(sel); if (els[i]) els[i].click(); };
+  const onBtn = tag === 'BUTTON' || !!e.target.closest?.('button,[role=button]');
+  if(onBtn&&(e.key==='Enter'||e.key===' '))return;
+  const click = (sel, i) => { const els = document.querySelectorAll(sel); if (els[i]&&!els[i].disabled) {e.preventDefault();els[i].click();} };
   const num   = { '1': 0, '2': 1, '3': 2, '4': 3 };
 
   if (page === 'flashcards' && FlashcardPage.isStudying()) {
@@ -6191,6 +6408,7 @@ document.addEventListener('keydown', e => {
     if (e.key === '2') FlashcardPage.mark(false);
   }
 
+  if (page === 'learn' && e.key==='Enter'&&!onBtn&&LearnPage.state?.feedback&&LearnPage.state.phase==='question'){e.preventDefault();LearnPage.next();return;}
   if (page === 'learn' && num[e.key] !== undefined) click('#learn-options .quiz-option', num[e.key]);
   if (page === 'quiz'  && num[e.key] !== undefined) click('#quiz-options .quiz-option',  num[e.key]);
   if (page === 'speed' && num[e.key] !== undefined) click('#speed-options .quiz-option', num[e.key]);
@@ -6227,32 +6445,31 @@ document.addEventListener('DOMContentLoaded', () => App.init());
 const Studio = {
  index:0, flipped:false, filter:'',
  due(s){const p=DB.Progress.forSet(s.id).cards||{};return s.cards.filter(c=>!p[c.id]?.nextReview||Date.parse(p[c.id].nextReview)<=Date.now());},
- stars(){try{return JSON.parse(localStorage.getItem('quizly_stars')||'{}')}catch{return {}}},
- toggleStar(id){const a=this.stars();a[id]=!a[id];localStorage.setItem('quizly_stars',JSON.stringify(a));this.detail();},
- theme(){const dark=document.documentElement.dataset.theme!=='dark';document.documentElement.dataset.theme=dark?'dark':'light';localStorage.setItem('quizly_theme',dark?'dark':'light');},
+ stars(){return DB.getValue('quizly_stars')||{}},
+ toggleStar(id){const a=this.stars();a[id]=!a[id];DB.setValue('quizly_stars',a);this.detail();},
+ theme(){const dark=document.documentElement.dataset.theme!=='dark';document.documentElement.dataset.theme=dark?'dark':'light';try{localStorage.setItem('quizly_theme',dark?'dark':'light')}catch{Toast.show('Theme changed for this tab.')}},
  open(id){this.index=0;this.flipped=false;App.navigate('detail',id);},
  move(n){const s=DB.Sets.get(App.activeSetId);this.index=(this.index+n+s.cards.length)%s.cards.length;this.flipped=false;this.detail();},
- detail(){const s=DB.Sets.get(App.activeSetId);if(!s){App.navigate('sets');return}this.index=Math.max(0,Math.min(this.index,s.cards.length-1));const c=s.cards[this.index], stars=this.stars();document.getElementById('detail-content').innerHTML=`<button class="btn-ghost" onclick="App.navigate('sets')">← Your library</button><div class="page-header"><div><p class="eyebrow">${_esc(s.subject)} / STUDY SET</p><h1 class="page-title">${_esc(s.title)}</h1><p class="page-sub">${s.cards.length} terms · ${DB.Progress.masteryForSet(s.id)}% mastered</p></div><button class="btn-outline" onclick="CreatePage.editSet(App.activeSetId)">Edit set</button></div><div class="mode-grid">${[['Flashcards','flashcards','▤'],['Learn','learn','◈'],['Test','quiz','✓'],['Match','match','▦'],['Lesson','lesson','☆'],['Write','write','✎']].map(([t,m,i])=>`<button onclick="App.studySet(App.activeSetId,'${m}')"><b>${i}</b>${t}</button>`).join('')}</div>${c?`<div class="preview-card"><button class="star-button" aria-label="Star card" onclick="Studio.toggleStar('${c.id}')">${stars[c.id]?'★':'☆'}</button><button class="preview-face" onclick="Studio.flipped=!Studio.flipped;Studio.detail()"><small>${this.flipped?'DEFINITION':'TERM'}</small><strong>${_esc(this.flipped?c.definition:c.term)}</strong><small>Click to flip</small></button></div><div class="preview-nav"><button class="btn-outline" onclick="Studio.move(-1)">←</button><b>${this.index+1} / ${s.cards.length}</b><button class="btn-outline" onclick="Studio.move(1)">→</button></div>`:''}<h2 class="section-title">Terms in this set (${s.cards.length})</h2>${s.cards.map(c=>`<div class="term-row"><b>${_esc(c.term)}</b><span>${_esc(c.definition)}</span><button class="star-button" onclick="Studio.toggleStar('${c.id}')">${stars[c.id]?'★':'☆'}</button></div>`).join('')}`;},
+ detail(){const s=DB.Sets.get(App.activeSetId);if(!s){App.navigate('sets');return}this.index=Math.max(0,Math.min(this.index,s.cards.length-1));const c=s.cards[this.index], stars=this.stars();document.getElementById('detail-content').innerHTML=`<button class="btn-ghost" onclick="App.navigate('sets')">← Your library</button><div class="page-header"><div><p class="eyebrow">${_esc(s.subject)} / STUDY SET</p><h1 class="page-title">${_esc(s.title)}</h1><p class="page-sub">${s.cards.length} terms · ${DB.Progress.masteryForSet(s.id)}% mastered</p></div><div class="header-actions"><button class="btn-outline" onclick="CardAudio.openSettings()">Audio languages</button><button class="btn-outline" onclick="CreatePage.editSet(App.activeSetId)">Edit set</button></div></div><div class="mode-grid">${[['Flashcards','flashcards','▤'],['Learn','learn','◈'],['Test','quiz','✓'],['Match','match','▦'],['Lesson','lesson','☆'],['Write','write','✎']].map(([t,m,i])=>`<button onclick="App.studySet(App.activeSetId,'${m}')"><b>${i}</b>${t}</button>`).join('')}</div>${c?`<div class="preview-card"><div id="detail-audio" class="preview-audio-corner"></div><button class="star-button" aria-label="Star card" onclick="Studio.toggleStar('${c.id}')">${stars[c.id]?'★':'☆'}</button><button class="preview-face" onclick="Studio.flipped=!Studio.flipped;Studio.detail()"><small>${this.flipped?'DEFINITION':'TERM'}</small><strong>${_esc(this.flipped?c.definition:c.term)}</strong><small>Click to flip</small></button></div><div class="preview-nav"><button class="btn-outline" onclick="Studio.move(-1)">←</button><b>${this.index+1} / ${s.cards.length}</b><button class="btn-outline" onclick="Studio.move(1)">→</button><button class="btn-outline" onclick="CardAudio.both(DB.Sets.get(App.activeSetId).cards[Studio.index],App.activeSetId)">Read both</button></div>`:''}<h2 class="section-title">Terms in this set (${s.cards.length})</h2>${s.cards.map((c,i)=>`<div class="term-row"><div class="term-audio-side"><b>${_esc(c.term)}</b><div data-audio-field="term" data-card-index="${i}"></div></div><div class="term-audio-side term-definition"><div>${_esc(c.definition)}</div><div data-audio-field="definition" data-card-index="${i}"></div></div><button class="star-button" onclick="Studio.toggleStar('${c.id}')">${stars[c.id]?'★':'☆'}</button></div>`).join('')}`;CardAudio.detail(s,c);},
  home(){const sets=DB.Sets.list(), meta=DB.Meta.get(), due=sets.reduce((n,s)=>n+this.due(s).length,0), mastered=sets.reduce((n,s)=>n+s.cards.filter(c=>DB.Progress.forSet(s.id).cards?.[c.id]?.mastered).length,0);document.getElementById('studio-stats').innerHTML=[['Day streak',meta.streak||0,'↗'],['Mastered terms',mastered,'✓'],['Due for review',due,'◷']].map(([t,v,i])=>`<div class="studio-stat"><span>${i} &nbsp; ${t}</span><strong>${v}</strong></div>`).join('');document.getElementById('studio-folders').innerHTML=[...new Set(sets.map(s=>s.subject))].map(t=>`<button class="folder-tile" data-subject="${_esc(t)}"><b>▰</b><strong>${_esc(t)}</strong><small>${sets.filter(s=>s.subject===t).length} study sets</small></button>`).join('');document.querySelectorAll('.folder-tile').forEach(b=>b.onclick=()=>{App.navigate('sets');document.getElementById('sets-search').value=b.dataset.subject;SetsPage.filterSets(b.dataset.subject)});document.getElementById('review-caption').textContent=due?`${due} terms ready to review`:'You’re all caught up';},
  review(){const s=DB.Sets.list().find(s=>this.due(s).length);if(s){this.reviewOnly=true;App.studySet(s.id,'learn')}else Toast.show('No reviews due.');}
 };
 const oldNavigate=App.navigate;App.navigate=function(page,id){oldNavigate.call(this,page,id);if(page==='detail')Studio.detail();};
 const oldHome=HomePage.init;HomePage.init=function(){oldHome.call(this);Studio.home();};
 for(const [obj,key] of [[HomePage,'_renderSetCard'],[SetsPage,'_card']]){const old=obj[key];obj[key]=function(s){const el=old.call(this,s);el.querySelector('.study-btn').onclick=()=>Studio.open(s.id);el.querySelector('.set-card-title').onclick=()=>Studio.open(s.id);return el;};}
-const oldRecord=DB.Progress.recordCard;DB.Progress.recordCard=function(s,id,correct){oldRecord.call(this,s,id,correct);const p=this.forSet(s),c=p.cards[id];c.interval=correct?Math.min(30,c.interval?c.interval*2:1):0;c.nextReview=new Date(Date.now()+c.interval*86400000).toISOString();this._save(s,p);};
-document.documentElement.dataset.theme=localStorage.getItem('quizly_theme')||'light';
+try{document.documentElement.dataset.theme=localStorage.getItem('quizly_theme')||'light'}catch{document.documentElement.dataset.theme='light'}
 
 </script>
 <script>/* Additional local-first study tools. */
 const Advanced={
- read(k,d){try{return JSON.parse(localStorage.getItem('quizly_'+k))??d}catch{return d}},save(k,v){localStorage.setItem('quizly_'+k,JSON.stringify(v))},
+ read(k,d){return DB.getValue('quizly_'+k)??d},save(k,v){return DB.setValue('quizly_'+k,v)},
  show(){App.navigate('tools');this.render()},
  render(){const sets=DB.Sets.list();document.getElementById('advanced-content').innerHTML=`<h1 class="page-title">Study tools</h1><p class="page-sub">Organize, create and review your learning.</p><div class="advanced-grid"><section><h2>Combine study sets</h2><p>Select sets to copy into a new study set.</p><div id="combine-list">${sets.map(s=>`<label><input type="checkbox" value="${_esc(s.id)}"> ${_esc(s.title)}</label>`).join('')}</div><input id="combine-title" placeholder="Combined set title"><button class="btn-primary" onclick="Advanced.combine()">Combine selected</button></section><section><h2>Folders and tags</h2><select id="folder-set">${sets.map(s=>`<option value="${_esc(s.id)}">${_esc(s.title)}</option>`).join('')}</select><input id="folder-path" placeholder="Cybersecurity / Linux / Module 3"><input id="folder-tags" placeholder="Tags, separated by commas"><button class="btn-primary" onclick="Advanced.folder()">Save organization</button><div>${sets.map(s=>`<p>${_esc(s.title)}: ${_esc(this.read('folders',{})[s.id]?.path||s.subject)} · ${_esc(this.read('folders',{})[s.id]?.tags||'')}</p>`).join('')}</div></section><section><h2>Generate draft cards from notes</h2><p>Local rule-based extraction of term: definition lines. Review before saving; this is not AI.</p><input id="draft-title" placeholder="Study set title"><textarea id="draft-text" rows="8" placeholder="Paste glossary or notes with term: definition pairs"></textarea><button class="btn-primary" onclick="Advanced.draft()">Extract draft cards</button><div id="draft-preview"></div></section><section><h2>Backup and restore</h2><p>Export your local library and progress for another device.</p><button class="btn-primary" onclick="Advanced.backup()">Download backup</button><input type="file" accept=".json" onchange="Advanced.restore(this.files[0])"><button class="btn-outline" onclick="Advanced.snapshot()">Save offline database snapshot</button></section><section><h2>Test history</h2>${this.read('test_history',[]).slice().reverse().map(h=>`<p>${_esc(h.title)} · ${h.correct}/${h.total} · ${_esc(h.date.slice(0,10))}</p>`).join('')||'<p>No tests completed yet.</p>'}</section></div>`},
  combine(){const ids=[...document.querySelectorAll('#combine-list input:checked')].map(x=>x.value),title=document.getElementById('combine-title').value.trim();if(!title||!ids.length)return Toast.show('Choose sets and enter a title.');const seen=new Set(),cards=ids.flatMap(id=>DB.Sets.get(id).cards).filter(c=>{const k=JSON.stringify([c.term,c.definition]);if(seen.has(k))return false;seen.add(k);return true});Studio.open(DB.Sets.create(title,'Combined','Combined study set',cards).id)},
  folder(){const id=document.getElementById('folder-set').value;if(!id)return;const f=this.read('folders',{});f[id]={path:document.getElementById('folder-path').value.trim(),tags:document.getElementById('folder-tags').value.trim()};this.save('folders',f);this.render()},
  draft(){const text=document.getElementById('draft-text').value;const seen=new Set();this.drafts=text.split(/\n/).map(l=>l.match(/^\s*(.{1,100}?)(?:\t|:\s+| — )(.+)$/)).filter(Boolean).map(m=>({term:m[1].trim(),definition:m[2].trim()})).filter(c=>{const k=JSON.stringify(c);if(seen.has(k))return false;seen.add(k);return true});document.getElementById('draft-preview').innerHTML=this.drafts.map(c=>`<p><b>${_esc(c.term)}</b> — ${_esc(c.definition)}</p>`).join('')+(this.drafts.length?'<button class="btn-primary" onclick="Advanced.saveDraft()">Save draft set</button>':'<p>No term-definition pairs detected.</p>')},
  saveDraft(){const t=document.getElementById('draft-title').value.trim();if(!t)return Toast.show('Enter a title.');Studio.open(DB.Sets.create(t,'General','Extracted from notes',this.drafts).id)},
- data(){return Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith('quizly_')).map(k=>[k,localStorage.getItem(k)]))},
+ data(){return DB.exportData()},
  backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(this.data(),null,2)],{type:'application/json'}));a.download='quizly-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)},
  async restore(file){if(!file)return;try{const d=JSON.parse(await file.text());if(!d.quizly_sets||!Object.entries(d).every(([k,v])=>k.startsWith('quizly_')&&typeof v==='string'))throw Error();JSON.parse(d.quizly_sets);if(!confirm('Replace your current local library with this backup? Export a backup first.'))return;for(const k of Object.keys(localStorage))if(k.startsWith('quizly_'))localStorage.removeItem(k);for(const [k,v] of Object.entries(d))localStorage.setItem(k,v);location.reload()}catch{Toast.show('Could not restore backup.')}},
  async snapshot(){try{const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('quizly-offline',1);r.onupgradeneeded=()=>r.result.createObjectStore('snapshots');r.onsuccess=()=>resolve(r.result);r.onerror=reject});await new Promise((resolve,reject)=>{const t=db.transaction('snapshots','readwrite');t.objectStore('snapshots').put(this.data(),'latest');t.oncomplete=resolve;t.onerror=reject});db.close();Toast.show('Offline snapshot saved.')}catch{Toast.show('Snapshot unavailable.')}}
@@ -6363,17 +6580,17 @@ const EditorAudit = {
 
 /* V4 local-first polish; no changes to existing storage schema. */
 const Polish={
- get(k,d){return Advanced.read('v4_'+k,d)}, put(k,v){Advanced.save('v4_'+k,v)},
+ get(k,d){return Advanced.read('v4_'+k,d)}, put(k,v){return Advanced.save('v4_'+k,v)},
  recent(id){if(!id)return;this.put('recent',[id,...this.get('recent',[]).filter(x=>x!==id)].slice(0,100))},
  library(){const search=document.getElementById('sets-search');if(!search)return;let bar=document.getElementById('v4-library');if(!bar){bar=document.createElement('div');bar.id='v4-library';bar.className='v4-toolbar';search.parentElement.after(bar)}const folders=[...new Set(DB.Sets.list().map(s=>Advanced.read('folders',{})[s.id]?.path||s.subject))].sort();bar.innerHTML=`<label>Folder <select id="v4-folder"><option value="">All folders</option>${folders.map(f=>`<option>${_esc(f)}</option>`).join('')}</select></label><label>Sort <select id="v4-sort"><option value="recent">Recently studied</option><option value="title">Title A–Z</option><option value="due">Most due</option><option value="updated">Last edited</option></select></label><label><input type="checkbox" id="v4-starred"> Has starred terms</label>`;bar.querySelectorAll('select,input').forEach(x=>x.onchange=()=>SetsPage.filterSets(search.value));SetsPage.filterSets(search.value)},
  draft(){return {id:CreatePage._editId,title:document.getElementById('new-set-title').value,subject:document.getElementById('new-set-subject').value,desc:document.getElementById('new-set-desc').value,cards:CreatePage._collectCards()}},
- saveDraft(){if(App.currentPage!=='create')return;const d=this.draft();if(!d.title.trim()&&!d.desc.trim()&&!d.cards.length)return;try{this.put('draft',d);const status=document.getElementById('v4-draft-status');if(status)status.textContent='Draft saved locally'}catch{Toast.show('Draft could not be saved.')}},
+ saveDraft(){if(App.currentPage!=='create')return;const d=this.draft();if(!d.title.trim()&&!d.desc.trim()&&!d.cards.length)return;try{const saved=this.put('draft',d);const status=document.getElementById('v4-draft-status');if(status)status.textContent=saved===false?'Draft kept in this tab only':'Draft saved locally'}catch{Toast.show('Draft could not be saved.')}},
  editor(){let b=document.getElementById('v4-editor');if(!b){b=document.createElement('div');b.id='v4-editor';document.getElementById('card-rows').before(b)}EditorAudit.install();},
  restoreDraft(){const d=this.get('draft',null);if(!d)return Toast.show('No saved draft.');if(d.id&&!DB.Sets.get(d.id))return Toast.show('Original set no longer exists.');if(!confirm('Replace the current editor contents with the saved draft?'))return;CreatePage._editId=d.id;document.getElementById('create-title').textContent=d.id?'Edit Set':'Create Set';CreatePage._rowCount=0;document.getElementById('edit-set-id').value=d.id||'';document.getElementById('new-set-title').value=d.title;document.getElementById('new-set-subject').value=d.subject;document.getElementById('new-set-desc').value=d.desc;document.getElementById('card-rows').innerHTML='';d.cards.forEach(c=>CreatePage.addRow(c));if(!d.cards.length)CreatePage.addRow();CreatePage.renumber();EditorAudit.scan();this.saveDraft()},
  duplicates(){EditorAudit.scan()},
  reorder(row,delta){const other=delta<0?row.previousElementSibling:row.nextElementSibling;if(!other)return;if(delta<0)other.before(row);else other.after(row);CreatePage.renumber();this.saveDraft()},
- flashTools(){let b=document.getElementById('v4-flash');if(!b){b=document.createElement('div');b.id='v4-flash';b.className='v4-toolbar';document.getElementById('fc-inner').parentElement.before(b)}const c=FlashcardPage._cards[FlashcardPage._index];b.innerHTML=`<button class="btn-outline" onclick="Polish.starFlash()">${Studio.stars()[c.id]?'★ Starred':'☆ Star'}</button><button class="btn-outline" onclick="Polish.starRound()">Study starred</button><button class="btn-outline" onclick="FlashcardPage.shuffle()">Shuffle</button><small>Space: flip · ← →: navigate · 1: known · 2: learning</small>`},
- starFlash(){const c=FlashcardPage._cards[FlashcardPage._index],s=Studio.stars();s[c.id]=!s[c.id];localStorage.setItem('quizly_stars',JSON.stringify(s));this.flashTools()},
+ flashTools(){let b=document.getElementById('v4-flash');if(!b){b=document.createElement('div');b.id='v4-flash';b.className='v4-toolbar';document.getElementById('fc-inner').parentElement.before(b)}const c=FlashcardPage._cards[FlashcardPage._index];b.innerHTML=`<button class="btn-outline" onclick="Polish.starFlash()">${Studio.stars()[c.id]?'★ Starred':'☆ Star'}</button><button class="btn-outline" onclick="Polish.starRound()">Study starred</button><button class="btn-outline" onclick="FlashcardPage.shuffle()">Shuffle</button><button class="btn-outline" onclick="CardAudio.both(FlashcardPage._cards[FlashcardPage._index],FlashcardPage._setId)">Read both sides</button><small>Space: flip · ← →: navigate · 1: known · 2: learning</small>`},
+ starFlash(){const c=FlashcardPage._cards[FlashcardPage._index],s=Studio.stars();s[c.id]=!s[c.id];DB.setValue('quizly_stars',s);this.flashTools()},
  starRound(){const cards=DB.Sets.get(FlashcardPage._setId).cards.filter(c=>Studio.stars()[c.id]);if(!cards.length)return Toast.show('No starred cards in this set.');FlashcardPage._all=cards;FlashcardPage._begin()}
 };
 const pNav=App.navigate;App.navigate=function(page,id){if(this.currentPage==='create'&&page!=='create'&&!Polish.saving)Polish.saveDraft();pNav.call(this,page,id);if(['detail','flashcards','learn','quiz','match','write','lesson','speed','tf','hangman','customtest'].includes(page))Polish.recent(this.activeSetId);if(page==='sets')Polish.library();if(page==='create')Polish.editor()};
@@ -6384,7 +6601,6 @@ const pSave=CreatePage.save;CreatePage.save=function(){Polish.saving=true;try{pS
 document.addEventListener('input',e=>{if(App.currentPage==='create'&&e.target.closest('.create-form')){Polish.saveDraft();if(e.target.matches('.card-textarea'))EditorAudit.schedule()}});
 const pRemove=CreatePage.removeRow;CreatePage.removeRow=function(b){pRemove.call(this,b);this.renumber();Polish.saveDraft();EditorAudit.scan()};
 const pFlash=FlashcardPage._render;FlashcardPage._render=function(){pFlash.call(this);Polish.flashTools()};
-const pMatch=MatchPage._build;MatchPage._build=function(){pMatch.call(this);this._tiles.forEach(t=>{const el=document.getElementById('mt-'+t.id);el.draggable=true;el.tabIndex=0;el.setAttribute('role','button');el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}};el.ondragstart=e=>{if(el.classList.contains('matched')){e.preventDefault();return}e.dataTransfer.setData('text/plain',t.id);this._startTimer()};el.ondragover=e=>e.preventDefault();el.ondrop=e=>{e.preventDefault();const from=this._tiles.find(x=>x.id===e.dataTransfer.getData('text/plain'));if(!from||from.id===t.id)return;const source=document.getElementById('mt-'+from.id);if(source.classList.contains('matched')||el.classList.contains('matched'))return;if(this._selected)this._selected.el.classList.remove('selected');this._selected=null;this._click(from.id,from.pairId,source);this._click(t.id,t.pairId,el)}});};
 const pFinish=MatchPage._finish;MatchPage._finish=function(){pFinish.call(this);const records=Polish.get('match_records',{}),key=this._setId+':'+this._total,old=records[key],best=old==null||this._secs<old;if(best){records[key]=this._secs;Polish.put('match_records',records)}document.getElementById('match-result-sub').textContent+=` ${best?'New personal best!':'Personal best: '+old.toFixed(1)+'s.'}`};
 const pTyped=Utils.checkTyped;Utils.checkTyped=function(input,answer){if(/[=<>*\/\\|;{}()[\]`$#]|^\s*(sudo|chmod|grep|ls|cd|rm|cp|mv|git|apt|python)\s/i.test(answer))return String(input).trim()===String(answer).trim()?'exact':'wrong';return pTyped.call(this,input,answer)};
 const pTest=AdvancedTest.start;AdvancedTest.start=function(){this.q=null;pTest.call(this);if(!this.q||!this.q.length)return;this.q=Utils.shuffle(this.q);for(const q of this.q){if(q.type==='tf'){const key=q.prompt===q.c.term?'definition':'term',right=q.c[key],wrong=q.opts.filter(x=>x!==right);q.shown=wrong.length&&Math.random()<.5?Utils.shuffle(wrong)[0]:right;q.correct=q.shown===right?'True':'False'}}this.render()};
